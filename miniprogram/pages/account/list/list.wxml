@@ -1,0 +1,53 @@
+<!--pages/account/list/list.wxml-->
+<view class="page">
+  <view class="header">
+    <text class="title">我的户号</text>
+    <button class="add-btn" bindtap="goToAdd">+ 添加户号</button>
+  </view>
+
+  <scroll-view class="account-list" scroll-y>
+    <view wx:for="{{accounts}}" wx:key="accountId" class="account-item" bindtap="selectAccount" data-id="{{item.accountId}}">
+      <view class="account-content">
+        <view class="account-header">
+          <view class="account-info">
+            <text class="account-no">{{item.accountNo}}</text>
+            <view class="status-badge status-{{item.status}}">
+              {{item.status === 'normal' ? '正常' : item.status === 'arrears' ? '欠费' : '停水'}}
+            </view>
+          </view>
+          <view wx:if="{{item.isDefault}}" class="default-badge">默认</view>
+        </view>
+        
+        <text class="account-name">{{item.userName}}</text>
+        <text class="account-address">{{item.address}}</text>
+        
+        <view class="account-footer">
+          <view class="info-item">
+            <text class="label">余额</text>
+            <text class="value">¥{{item.balance.toFixed(2)}}</text>
+          </view>
+          <view wx:if="{{item.arrears > 0}}" class="info-item arrears">
+            <text class="label">欠费</text>
+            <text class="value">¥{{item.arrears.toFixed(2)}}</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="account-actions">
+        <button class="action-btn" bindtap="setDefault" data-id="{{item.accountId}}" catchtap="setDefault">
+          设为默认
+        </button>
+        <button class="action-btn danger" bindtap="unbind" data-id="{{item.accountId}}" catchtap="unbind">
+          解绑
+        </button>
+      </view>
+    </view>
+
+    <view wx:if="{{accounts.length === 0}}" class="empty">
+      <text class="empty-icon">📋</text>
+      <text class="empty-text">暂无绑定户号</text>
+      <button class="empty-btn" bindtap="goToAdd">立即添加</button>
+    </view>
+  </scroll-view>
+</view>
+

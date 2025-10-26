@@ -1,0 +1,200 @@
+/* pages/account/list/list.wxss */
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f5f5;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30rpx;
+  background: white;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+.add-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 12rpx 32rpx;
+  border-radius: 40rpx;
+  font-size: 26rpx;
+}
+
+.add-btn::after {
+  border: none;
+}
+
+.account-list {
+  flex: 1;
+  padding: 20rpx;
+}
+
+.account-item {
+  background: white;
+  border-radius: 20rpx;
+  margin-bottom: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+}
+
+.account-content {
+  padding: 30rpx;
+}
+
+.account-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.account-info {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.account-no {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+.status-badge {
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  color: white;
+}
+
+.status-badge.status-normal {
+  background: #2ed573;
+}
+
+.status-badge.status-arrears {
+  background: #ff4757;
+}
+
+.status-badge.status-stopped {
+  background: #999;
+}
+
+.default-badge {
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  background: #667eea;
+  color: white;
+  font-size: 22rpx;
+}
+
+.account-name {
+  display: block;
+  font-size: 28rpx;
+  color: #666;
+  margin-bottom: 8rpx;
+}
+
+.account-address {
+  display: block;
+  font-size: 26rpx;
+  color: #999;
+  margin-bottom: 20rpx;
+}
+
+.account-footer {
+  display: flex;
+  gap: 40rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.info-item .label {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.info-item .value {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #2ed573;
+}
+
+.info-item.arrears .value {
+  color: #ff4757;
+}
+
+.account-actions {
+  display: flex;
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.action-btn {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  background: white;
+  color: #667eea;
+  border: none;
+  font-size: 28rpx;
+  border-radius: 0;
+}
+
+.action-btn::after {
+  border: none;
+}
+
+.action-btn.danger {
+  color: #ff4757;
+  border-left: 1rpx solid #f0f0f0;
+}
+
+/* 空状态 */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 30rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999;
+  margin-bottom: 40rpx;
+}
+
+.empty-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 16rpx 60rpx;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+}
+
+.empty-btn::after {
+  border: none;
+}
+

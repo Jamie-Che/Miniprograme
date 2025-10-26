@@ -1,0 +1,597 @@
+---
+# 触发条件：小程序相关文件和操作
+pattern:
+  - "**/*.{wxml,wxss,wxs}"
+  - "**/pages/**/*.{ts,js,json}"
+  - "**/components/**/*.{ts,js,json}"
+  - "**/app.{ts,js,json}"
+  - "**/project.config.json"
+  - "**/sitemap.json"
+keywords:
+  - "小程序"
+  - "miniprogram"
+  - "微信"
+  - "wechat"
+  - "wx"
+  - "页面"
+  - "page"
+  - "组件"
+  - "component"
+  - "生命周期"
+  - "onLoad"
+  - "onShow"
+  - "setData"
+  - "事件"
+  - "表单"
+  - "路由"
+  - "导航"
+---
+  date: string;
+}
+
+class FormValidator {
+  static validateAmount(amount: string): boolean {
+    const numAmount = parseFloat(amount);
+    return !isNaN(numAmount) && numAmount > 0;
+  }
+
+  static validateDescription(description: string): boolean {
+    return description.trim().length > 0;
+  }
+
+  static validateDate(date: string): boolean {
+    const dateObj = new Date(date);
+    return !isNaN(dateObj.getTime());
+  }
+
+  static validateForm(form: FormData): { valid: boolean; errors: string[] } {
+    const errors: string[] = [];
+    
+    if (!this.validateAmount(form.amount)) {
+      errors.push('请输入有效金额');
+    }
+    
+    if (!this.validateDescription(form.description)) {
+      errors.push('请输入描述');
+    }
+    
+    if (!this.validateDate(form.date)) {
+      errors.push('请选择有效日期');
+    }
+    
+    return {
+      valid: errors.length === 0,
+      errors
+    };
+  }
+}
+```
+
+### 自定义 Hooks 开发规范
+
+#### 1. Hook 命名规范
+- **use 前缀**：所有 Hook 以 use 开头
+- **描述性命名**：Hook 名称要描述其功能
+- **返回值规范**：返回对象或数组，保持一致性
+
+```typescript
+// Hook 示例
+function useRevenueData() {
+  const [records, setRecords] = useState<RevenueRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadRecords = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const data = await RevenueManager.getAllRecords();
+      setRecords(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addRecord = async (record: Omit<RevenueRecord, 'id' | 'createTime' | 'updateTime'>) => {
+    try {
+      const success = await RevenueManager.addRecord(record);
+      if (success) {
+        await loadRecords(); // 重新加载数据
+      }
+      return success;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
+  };
+
+  return {
+    records,
+    loading,
+    error,
+    loadRecords,
+    addRecord
+  };
+}
+```
+
+#### 2. Hook 复用规范
+- **单一职责**：每个 Hook 只负责一个功能
+- **参数化**：通过参数提供配置选项
+- **错误处理**：统一的错误处理机制
+
+```typescript
+// 参数化 Hook
+function useApiCall<T>(url: string, options?: RequestOptions) {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const execute = async (params?: any) => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const result = await api.get<T>(url, { ...options, params });
+      setData(result);
+      return result;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return { data, loading, error, execute };
+}
+```
+
+### 组件间通信类型安全要求
+
+#### 1. 事件类型定义
+- **事件接口**：为所有事件定义接口
+- **事件数据**：明确事件数据的类型
+- **事件验证**：对事件数据进行验证
+
+```typescript
+// 事件类型定义
+interface RevenueEvent {
+  type: 'add' | 'update' | 'delete';
+  data: RevenueRecord;
+  timestamp: number;
+}
+
+interface NavigationEvent {
+  action: 'back' | 'forward' | 'home';
+  delta?: number;
+}
+
+// 事件处理
+class EventBus {
+  private listeners = new Map<string, Function[]>();
+
+  on<T>(event: string, callback: (data: T) => void) {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, []);
+    }
+    this.listeners.get(event)!.push(callback);
+  }
+
+  emit<T>(event: string, data: T) {
+    const callbacks = this.listeners.get(event);
+    if (callbacks) {
+      callbacks.forEach(callback => callback(data));
+    }
+  }
+}
+```
+
+#### 2. 状态共享规范
+- **状态接口**：定义清晰的状态接口
+- **状态更新**：使用不可变的方式更新状态
+- **状态订阅**：提供状态订阅机制
+
+```typescript
+// 状态管理示例
+interface AppState {
+  user: User | null;
+  revenue: RevenueState;
+  settings: Settings;
+}
+
+interface RevenueState {
+  records: RevenueRecord[];
+  loading: boolean;
+  error: string | null;
+}
+
+class StateManager {
+  private state: AppState;
+  private listeners = new Set<(state: AppState) => void>();
+
+  constructor(initialState: AppState) {
+    this.state = initialState;
+  }
+
+  getState(): AppState {
+    return this.state;
+  }
+
+  setState(updates: Partial<AppState>) {
+    this.state = { ...this.state, ...updates };
+    this.notifyListeners();
+  }
+
+  subscribe(listener: (state: AppState) => void) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notifyListeners() {
+    this.listeners.forEach(listener => listener(this.state));
+  }
+}
+```
+
+## 状态管理
+
+### TypeScript 集成状态管理规范
+
+#### 1. 状态类型定义
+- **状态接口**：为所有状态定义接口
+- **状态更新**：定义状态更新的类型
+- **状态选择器**：定义状态选择器的类型
+
+```typescript
+// 状态类型定义
+interface RevenueState {
+  records: RevenueRecord[];
+  currentRecord: RevenueRecord | null;
+  loading: boolean;
+  error: string | null;
+  filters: RevenueQuery;
+}
+
+interface RevenueActions {
+  setRecords: (records: RevenueRecord[]) => void;
+  setCurrentRecord: (record: RevenueRecord | null) => void;
+  setLoading: (loading: boolean) => void;
+  setError: (error: string | null) => void;
+  setFilters: (filters: Partial<RevenueQuery>) => void;
+  addRecord: (record: RevenueRecord) => void;
+  updateRecord: (id: string, updates: Partial<RevenueRecord>) => void;
+  deleteRecord: (id: string) => void;
+}
+
+// 状态选择器
+type RevenueSelector<T> = (state: RevenueState) => T;
+
+const selectRecords: RevenueSelector<RevenueRecord[]> = state => state.records;
+const selectLoading: RevenueSelector<boolean> = state => state.loading;
+const selectError: RevenueSelector<string | null> = state => state.error;
+```
+
+#### 2. 状态更新规范
+- **不可变更新**：使用不可变的方式更新状态
+- **批量更新**：支持批量状态更新
+- **事务更新**：支持事务性的状态更新
+
+```typescript
+// 状态更新示例
+class RevenueStore {
+  private state: RevenueState;
+  private listeners = new Set<(state: RevenueState) => void>();
+
+  constructor(initialState: RevenueState) {
+    this.state = initialState;
+  }
+
+  getState(): RevenueState {
+    return this.state;
+  }
+
+  setState(updates: Partial<RevenueState>) {
+    this.state = { ...this.state, ...updates };
+    this.notifyListeners();
+  }
+
+  // 批量更新
+  batchUpdate(updates: Partial<RevenueState>[]) {
+    const newState = updates.reduce((state, update) => ({ ...state, ...update }), this.state);
+    this.state = newState;
+    this.notifyListeners();
+  }
+
+  // 事务更新
+  transaction(updater: (state: RevenueState) => Partial<RevenueState>) {
+    const updates = updater(this.state);
+    this.setState(updates);
+  }
+
+  private notifyListeners() {
+    this.listeners.forEach(listener => listener(this.state));
+  }
+}
+```
+
+### 数据类型持久化规则
+
+#### 1. 存储接口定义
+- **存储接口**：定义统一的存储接口
+- **序列化**：处理数据的序列化和反序列化
+- **版本控制**：支持数据版本控制
+
+```typescript
+// 存储接口
+interface StorageAdapter {
+  get<T>(key: string): Promise<T | null>;
+  set<T>(key: string, value: T): Promise<void>;
+  remove(key: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
+// 本地存储实现
+class LocalStorageAdapter implements StorageAdapter {
+  async get<T>(key: string): Promise<T | null> {
+    try {
+      const data = wx.getStorageSync(key);
+      return data ? JSON.parse(data) : null;
+    } catch (error) {
+      console.error('Failed to get storage:', error);
+      return null;
+    }
+  }
+
+  async set<T>(key: string, value: T): Promise<void> {
+    try {
+      wx.setStorageSync(key, JSON.stringify(value));
+    } catch (error) {
+      console.error('Failed to set storage:', error);
+      throw error;
+    }
+  }
+
+  async remove(key: string): Promise<void> {
+    try {
+      wx.removeStorageSync(key);
+    } catch (error) {
+      console.error('Failed to remove storage:', error);
+      throw error;
+    }
+  }
+
+  async clear(): Promise<void> {
+    try {
+      wx.clearStorageSync();
+    } catch (error) {
+      console.error('Failed to clear storage:', error);
+      throw error;
+    }
+  }
+}
+```
+
+#### 2. 数据迁移规范
+- **版本检查**：检查数据版本
+- **数据迁移**：提供数据迁移机制
+- **向后兼容**：保持向后兼容性
+
+```typescript
+// 数据迁移示例
+interface DataVersion {
+  version: string;
+  migrate: (data: any) => any;
+}
+
+class DataMigrator {
+  private migrations: DataVersion[] = [
+    {
+      version: '1.0.0',
+      migrate: (data: any) => data // 初始版本
+    },
+    {
+      version: '1.1.0',
+      migrate: (data: any) => {
+        // 迁移逻辑
+        return {
+          ...data,
+          newField: 'default value'
+        };
+      }
+    }
+  ];
+
+  migrate(data: any, fromVersion: string, toVersion: string): any {
+    const fromIndex = this.migrations.findIndex(m => m.version === fromVersion);
+    const toIndex = this.migrations.findIndex(m => m.version === toVersion);
+    
+    if (fromIndex === -1 || toIndex === -1) {
+      throw new Error('Invalid version');
+    }
+
+    let migratedData = data;
+    for (let i = fromIndex + 1; i <= toIndex; i++) {
+      migratedData = this.migrations[i].migrate(migratedData);
+    }
+
+    return migratedData;
+  }
+}
+```
+
+### 状态更新类型安全检查
+
+#### 1. 状态更新验证
+- **类型检查**：验证状态更新的类型
+- **约束检查**：检查状态更新的约束条件
+- **依赖检查**：检查状态更新的依赖关系
+
+```typescript
+// 状态更新验证
+class StateValidator {
+  static validateRevenueUpdate(
+    currentState: RevenueState,
+    updates: Partial<RevenueState>
+  ): { valid: boolean; errors: string[] } {
+    const errors: string[] = [];
+
+    // 验证记录
+    if (updates.records && !Array.isArray(updates.records)) {
+      errors.push('Records must be an array');
+    }
+
+    // 验证加载状态
+    if (updates.loading !== undefined && typeof updates.loading !== 'boolean') {
+      errors.push('Loading must be a boolean');
+    }
+
+    // 验证错误信息
+    if (updates.error !== undefined && updates.error !== null && typeof updates.error !== 'string') {
+      errors.push('Error must be a string or null');
+    }
+
+    return {
+      valid: errors.length === 0,
+      errors
+    };
+  }
+}
+```
+
+#### 2. 状态同步规范
+- **乐观更新**：支持乐观更新
+- **错误回滚**：支持错误回滚
+- **状态同步**：保持状态同步
+
+```typescript
+// 状态同步示例
+class OptimisticStateManager {
+  private state: RevenueState;
+  private pendingUpdates = new Map<string, Partial<RevenueState>>();
+
+  async updateRecord(id: string, updates: Partial<RevenueRecord>): Promise<boolean> {
+    // 乐观更新
+    const optimisticUpdate = {
+      records: this.state.records.map(record => 
+        record.id === id ? { ...record, ...updates } : record
+      )
+    };
+    
+    this.setState(optimisticUpdate);
+    this.pendingUpdates.set(id, optimisticUpdate);
+
+    try {
+      const success = await RevenueManager.updateRecord(id, updates);
+      if (success) {
+        this.pendingUpdates.delete(id);
+        return true;
+      } else {
+        this.rollbackUpdate(id);
+        return false;
+      }
+    } catch (error) {
+      this.rollbackUpdate(id);
+      throw error;
+    }
+  }
+
+  private rollbackUpdate(id: string) {
+    const pendingUpdate = this.pendingUpdates.get(id);
+    if (pendingUpdate) {
+      // 回滚到之前的状态
+      this.setState({
+        records: this.state.records.map(record => 
+          record.id === id ? { ...record } : record
+        )
+      });
+      this.pendingUpdates.delete(id);
+    }
+  }
+}
+```
+
+### 不可变数据操作标准
+
+#### 1. 不可变更新模式
+- **展开操作符**：使用展开操作符创建新对象
+- **数组操作**：使用不可变的数组操作方法
+- **嵌套更新**：正确处理嵌套对象的更新
+
+```typescript
+// 不可变更新示例
+class ImmutableUpdater {
+  // 更新简单属性
+  static updateSimpleProperty<T>(obj: T, key: keyof T, value: T[keyof T]): T {
+    return { ...obj, [key]: value };
+  }
+
+  // 更新嵌套属性
+  static updateNestedProperty<T>(obj: T, path: string[], value: any): T {
+    if (path.length === 1) {
+      return { ...obj, [path[0]]: value };
+    }
+
+    const [first, ...rest] = path;
+    return {
+      ...obj,
+      [first]: this.updateNestedProperty(obj[first as keyof T], rest, value)
+    };
+  }
+
+  // 更新数组元素
+  static updateArrayItem<T>(array: T[], index: number, updates: Partial<T>): T[] {
+    return array.map((item, i) => 
+      i === index ? { ...item, ...updates } : item
+    );
+  }
+
+  // 添加数组元素
+  static addArrayItem<T>(array: T[], item: T): T[] {
+    return [...array, item];
+  }
+
+  // 删除数组元素
+  static removeArrayItem<T>(array: T[], index: number): T[] {
+    return array.filter((_, i) => i !== index);
+  }
+}
+```
+
+#### 2. 不可变数据结构
+- **使用 Immer**：考虑使用 Immer 库简化不可变操作
+- **自定义工具**：创建自定义的不可变操作工具
+- **性能优化**：优化不可变操作的性能
+
+```typescript
+// 使用 Immer 的示例
+import { produce } from 'immer';
+
+class ImmerStateManager {
+  private state: RevenueState;
+
+  updateRecord(id: string, updates: Partial<RevenueRecord>) {
+    this.state = produce(this.state, draft => {
+      const record = draft.records.find(r => r.id === id);
+      if (record) {
+        Object.assign(record, updates);
+      }
+    });
+  }
+
+  addRecord(record: RevenueRecord) {
+    this.state = produce(this.state, draft => {
+      draft.records.unshift(record);
+    });
+  }
+
+  deleteRecord(id: string) {
+    this.state = produce(this.state, draft => {
+      draft.records = draft.records.filter(r => r.id !== id);
+    });
+  }
+}
+```

@@ -1,0 +1,87 @@
+<!--pages/revenue/add/add.wxml-->
+<view>
+<navigation-bar title="录入营收" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="container">
+    <form class="form">
+      <!-- 金额输入 -->
+      <view class="form-item">
+        <view class="label">金额 *</view>
+        <input 
+          class="input" 
+          type="digit" 
+          placeholder="请输入金额"
+          value="{{form.amount}}"
+          bindinput="onAmountInput"
+        />
+        <text class="unit">元</text>
+      </view>
+
+      <!-- 类型选择 -->
+      <view class="form-item">
+        <view class="label">类型 *</view>
+        <picker 
+          class="picker" 
+          mode="selector" 
+          range="{{typeOptions}}" 
+          range-key="label"
+          bindchange="onTypeChange"
+        >
+          <view class="picker-text">
+            <block wx:for="{{typeOptions}}" wx:key="value">
+              <text wx:if="{{item.value === form.type}}">{{item.label}}</text>
+            </block>
+            <text wx:if="{{!form.type}}">请选择类型</text>
+          </view>
+        </picker>
+      </view>
+
+      <!-- 日期选择 -->
+      <view class="form-item">
+        <view class="label">日期 *</view>
+        <picker 
+          class="picker" 
+          mode="date" 
+          value="{{form.date}}"
+          bindchange="onDateChange"
+        >
+          <view class="picker-text">{{form.date}}</view>
+        </picker>
+      </view>
+
+      <!-- 描述输入 -->
+      <view class="form-item">
+        <view class="label">描述 *</view>
+        <textarea 
+          class="textarea" 
+          placeholder="请输入营收描述"
+          value="{{form.description}}"
+          bindinput="onDescriptionInput"
+          maxlength="200"
+          show-confirm-bar="{{false}}"
+        ></textarea>
+      </view>
+
+      <!-- 操作按钮 -->
+      <view class="button-group">
+        <button 
+          class="btn btn-secondary" 
+          bindtap="onReset"
+          disabled="{{loading}}"
+        >
+          重置
+        </button>
+        <button 
+          class="btn btn-primary" 
+          bindtap="onSubmit"
+          loading="{{loading}}"
+          disabled="{{loading}}"
+        >
+          {{loading ? '提交中...' : '提交'}}
+        </button>
+      </view>
+    </form>
+  </view>
+</scroll-view>
+</view>

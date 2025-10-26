@@ -1,0 +1,813 @@
+---
+# 触发条件：TypeScript 相关文件和操作
+pattern:
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.d.ts"
+  - "tsconfig.json"
+  - "typings/**"
+keywords:
+  - "typescript"
+  - "TypeScript"
+  - "类型"
+  - "type"
+  - "接口"
+  - "interface"
+  - "泛型"
+  - "generic"
+  - "枚举"
+  - "enum"
+  - "类型守卫"
+  - "类型断言"
+  - "类型检查"
+  - "空值"
+  - "null"
+  - "undefined"
+  - "异步"
+  - "async"
+  - "Promise"
+  - "声明"
+  - "declare"
+---
+
+# 🔷 TypeScript 特定规则
+
+## 类型系统规范
+
+### 接口定义和类型声明标准
+
+#### 1. 接口命名规范
+- **接口命名**：使用 PascalCase，以 I 开头或描述性名称
+- **类型别名**：使用 PascalCase，避免与接口混淆
+- **泛型参数**：使用 T, U, V 或描述性名称
+
+```typescript
+// 接口定义
+export interface RevenueRecord {
+  id: string;
+  amount: number;
+  type: RevenueType;
+  date: string;
+  description?: string;
+  userId: string;
+  createTime: number;
+  updateTime: number;
+}
+
+// 类型别名
+export type RevenueQuery = {
+  startDate?: string;
+  endDate?: string;
+  type?: RevenueType;
+  page?: number;
+  pageSize?: number;
+};
+
+// API 响应类型
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  code?: number;
+}
+```
+
+#### 2. 枚举使用规范
+- **枚举命名**：使用 PascalCase
+- **枚举值**：使用字符串或数字，避免混合使用
+- **枚举映射**：提供显示名称映射
+
+```typescript
+// 枚举定义
+export enum RevenueType {
+  SALES = 'sales',
+  SERVICE = 'service',
+  INVESTMENT = 'investment',
+  OTHER = 'other'
+}
+
+// 枚举映射
+export const RevenueTypeNames: Record<RevenueType, string> = {
+  [RevenueType.SALES]: '销售收入',
+  [RevenueType.SERVICE]: '服务收入',
+  [RevenueType.INVESTMENT]: '投资收入',
+  [RevenueType.OTHER]: '其他收入'
+};
+```
+
+#### 3. 联合类型应用规则
+- **字面量联合**：使用字面量类型而非 string
+- **类型守卫**：为联合类型提供类型守卫函数
+- **可辨识联合**：使用可辨识联合模式
+
+```typescript
+// 字面量联合类型
+type Theme = 'light' | 'dark' | 'auto';
+
+// 类型守卫
+function isRevenueType(value: string): value is RevenueType {
+  return Object.values(RevenueType).includes(value as RevenueType);
+}
+
+// 可辨识联合
+type LoadingState = 
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: any }
+  | { status: 'error'; error: string };
+```
+
+### 泛型使用规范
+
+#### 1. 泛型约束
+- **约束条件**：为泛型参数添加适当的约束
+- **默认类型**：为泛型参数提供默认类型
+- **泛型命名**：使用描述性的泛型参数名
+
+```typescript
+// 泛型约束
+interface Repository<T extends { id: string }> {
+  findById(id: string): Promise<T | null>;
+  save(entity: T): Promise<T>;
+}
+
+// 默认类型
+interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+}
+
+// 描述性泛型参数
+interface EventHandler<TEvent extends Event> {
+  (event: TEvent): void;
+}
+```
+
+#### 2. 工具类型使用
+- **内置工具类型**：优先使用 TypeScript 内置工具类型
+- **自定义工具类型**：创建可复用的工具类型
+- **条件类型**：使用条件类型进行复杂类型操作
+
+```typescript
+// 使用内置工具类型
+type PartialRevenueRecord = Partial<RevenueRecord>;
+type RequiredRevenueRecord = Required<RevenueRecord>;
+type RevenueRecordKeys = keyof RevenueRecord;
+
+// 自定义工具类型
+type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+type NonNullable<T> = T extends null | undefined ? never : T;
+
+// 条件类型
+type ApiResult<T> = T extends string ? string : T extends number ? number : unknown;
+```
+
+### 类型守卫和类型断言使用准则
+
+#### 1. 类型守卫函数
+- **函数签名**：使用 `value is Type` 语法
+- **运行时检查**：类型守卫必须包含运行时检查
+- **错误处理**：类型守卫失败时提供适当的错误处理
+
+```typescript
+// 类型守卫函数
+function isRevenueRecord(obj: any): obj is RevenueRecord {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    typeof obj.id === 'string' &&
+    typeof obj.amount === 'number' &&
+    typeof obj.type === 'string' &&
+    typeof obj.date === 'string' &&
+    typeof obj.userId === 'string'
+  );
+}
+
+// 使用类型守卫
+function processData(data: unknown) {
+  if (isRevenueRecord(data)) {
+    // data 现在被推断为 RevenueRecord 类型
+    console.log(data.amount);
+  }
+}
+```
+
+#### 2. 类型断言使用
+- **谨慎使用**：只在确定类型时使用类型断言
+- **双重断言**：避免使用双重断言 `as any as Type`
+- **运行时验证**：类型断言后应进行运行时验证
+
+```typescript
+// 正确的类型断言
+const element = document.getElementById('myElement') as HTMLInputElement;
+
+// 避免双重断言
+// const value = data as any as RevenueRecord; // 不推荐
+
+// 类型断言后验证
+const record = data as RevenueRecord;
+if (!isRevenueRecord(record)) {
+  throw new Error('Invalid revenue record');
+}
+```
+
+## 代码质量
+
+### 严格类型检查配置
+
+#### 1. tsconfig.json 配置
+- **严格模式**：启用所有严格类型检查选项
+- **编译选项**：配置合适的编译目标和模块系统
+- **类型根目录**：正确配置类型根目录
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "noImplicitReturns": true,
+    "alwaysStrict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "strictPropertyInitialization": true,
+    "target": "ES2020",
+    "module": "CommonJS",
+    "lib": ["ES2020"],
+    "typeRoots": ["./typings"]
+  }
+}
+```
+
+#### 2. 类型检查规则
+- **禁止 any**：避免使用 any 类型
+- **空值检查**：正确处理 null 和 undefined
+- **类型覆盖**：确保所有代码路径都有类型覆盖
+
+```typescript
+// 避免 any 类型
+function processData(data: unknown) {
+  // 使用 unknown 而非 any
+  if (typeof data === 'string') {
+    return data.toUpperCase();
+  }
+  return '';
+}
+
+// 正确处理空值
+function getValue(obj: { value?: string }): string {
+  return obj.value ?? ''; // 使用空值合并操作符
+}
+```
+
+### 空值安全处理规范
+
+#### 1. 可选链操作符
+- **属性访问**：使用 `?.` 进行安全的属性访问
+- **方法调用**：使用 `?.()` 进行安全的方法调用
+- **数组访问**：使用 `?.[]` 进行安全的数组访问
+
+```typescript
+// 安全的属性访问
+const userName = user?.profile?.name ?? 'Unknown';
+
+// 安全的方法调用
+const result = api?.getData?.() ?? null;
+
+// 安全的数组访问
+const firstItem = items?.[0] ?? null;
+```
+
+#### 2. 空值合并操作符
+- **默认值**：使用 `??` 提供默认值
+- **避免 falsy 陷阱**：区分 null/undefined 和 falsy 值
+- **链式操作**：结合可选链和空值合并
+
+```typescript
+// 使用空值合并
+const config = {
+  timeout: userConfig.timeout ?? 5000,
+  retries: userConfig.retries ?? 3
+};
+
+// 避免 falsy 陷阱
+const count = userInput.count ?? 0; // 0 是有效值
+const name = userInput.name ?? '';  // 空字符串是有效值
+```
+
+### 异步操作类型定义
+
+#### 1. Promise 类型定义
+- **返回类型**：明确指定 Promise 的返回类型
+- **错误处理**：定义统一的错误类型
+- **异步函数**：使用 async/await 语法
+
+```typescript
+// Promise 类型定义
+async function fetchRevenueRecords(): Promise<RevenueRecord[]> {
+  try {
+    const response = await api.get('/revenue');
+    return response.data;
+  } catch (error) {
+    console.error('Failed to fetch revenue records:', error);
+    return [];
+  }
+}
+
+// 错误类型定义
+interface ApiError {
+  code: number;
+  message: string;
+  details?: any;
+}
+
+async function handleApiCall<T>(call: () => Promise<T>): Promise<T | null> {
+  try {
+    return await call();
+  } catch (error) {
+    const apiError = error as ApiError;
+    console.error('API Error:', apiError.message);
+    return null;
+  }
+}
+```
+
+#### 2. 异步状态管理
+- **加载状态**：定义加载状态类型
+- **错误状态**：定义错误状态类型
+- **成功状态**：定义成功状态类型
+
+```typescript
+// 异步状态类型
+type AsyncState<T> = 
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; error: string };
+
+// 使用异步状态
+class RevenueService {
+  private state: AsyncState<RevenueRecord[]> = { status: 'idle' };
+
+  async loadRecords(): Promise<void> {
+    this.state = { status: 'loading' };
+    
+    try {
+      const records = await this.fetchRecords();
+      this.state = { status: 'success', data: records };
+    } catch (error) {
+      this.state = { status: 'error', error: error.message };
+    }
+  }
+}
+```
+
+### 第三方库类型声明要求
+
+#### 1. 类型声明文件
+- **声明文件位置**：放在 `typings` 目录下
+- **模块声明**：为第三方库提供模块声明
+- **全局声明**：为全局变量提供类型声明
+
+```typescript
+// typings/index.d.ts
+declare module 'some-library' {
+  export interface SomeConfig {
+    apiKey: string;
+    timeout?: number;
+  }
+  
+  export function initialize(config: SomeConfig): void;
+}
+
+// 全局声明
+declare global {
+  interface Window {
+    customProperty: string;
+  }
+}
+```
+
+#### 2. 类型兼容性
+- **版本兼容**：确保类型声明与库版本兼容
+- **功能覆盖**：只声明实际使用的功能
+- **类型更新**：定期更新类型声明
+
+```typescript
+// 最小化类型声明
+declare module 'minimal-library' {
+  export function doSomething(param: string): Promise<string>;
+  export const version: string;
+}
+```
+
+#### 3. 类型扩展
+- **模块扩展**：扩展现有模块的类型
+- **接口合并**：使用接口合并扩展类型
+- **命名空间扩展**：使用命名空间扩展类型
+
+```typescript
+// 扩展现有模块
+declare module 'wx' {
+  interface Wx {
+    customMethod(): void;
+  }
+}
+
+// 接口合并
+interface RevenueRecord {
+  customField?: string;
+}
+```# 🔷 TypeScript 特定规则
+
+## 类型系统规范
+
+### 接口定义和类型声明标准
+
+#### 1. 接口命名规范
+- **接口命名**：使用 PascalCase，以 I 开头或描述性名称
+- **类型别名**：使用 PascalCase，避免与接口混淆
+- **泛型参数**：使用 T, U, V 或描述性名称
+
+```typescript
+// 接口定义
+export interface RevenueRecord {
+  id: string;
+  amount: number;
+  type: RevenueType;
+  date: string;
+  description?: string;
+  userId: string;
+  createTime: number;
+  updateTime: number;
+}
+
+// 类型别名
+export type RevenueQuery = {
+  startDate?: string;
+  endDate?: string;
+  type?: RevenueType;
+  page?: number;
+  pageSize?: number;
+};
+
+// API 响应类型
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  code?: number;
+}
+```
+
+#### 2. 枚举使用规范
+- **枚举命名**：使用 PascalCase
+- **枚举值**：使用字符串或数字，避免混合使用
+- **枚举映射**：提供显示名称映射
+
+```typescript
+// 枚举定义
+export enum RevenueType {
+  SALES = 'sales',
+  SERVICE = 'service',
+  INVESTMENT = 'investment',
+  OTHER = 'other'
+}
+
+// 枚举映射
+export const RevenueTypeNames: Record<RevenueType, string> = {
+  [RevenueType.SALES]: '销售收入',
+  [RevenueType.SERVICE]: '服务收入',
+  [RevenueType.INVESTMENT]: '投资收入',
+  [RevenueType.OTHER]: '其他收入'
+};
+```
+
+#### 3. 联合类型应用规则
+- **字面量联合**：使用字面量类型而非 string
+- **类型守卫**：为联合类型提供类型守卫函数
+- **可辨识联合**：使用可辨识联合模式
+
+```typescript
+// 字面量联合类型
+type Theme = 'light' | 'dark' | 'auto';
+
+// 类型守卫
+function isRevenueType(value: string): value is RevenueType {
+  return Object.values(RevenueType).includes(value as RevenueType);
+}
+
+// 可辨识联合
+type LoadingState = 
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: any }
+  | { status: 'error'; error: string };
+```
+
+### 泛型使用规范
+
+#### 1. 泛型约束
+- **约束条件**：为泛型参数添加适当的约束
+- **默认类型**：为泛型参数提供默认类型
+- **泛型命名**：使用描述性的泛型参数名
+
+```typescript
+// 泛型约束
+interface Repository<T extends { id: string }> {
+  findById(id: string): Promise<T | null>;
+  save(entity: T): Promise<T>;
+}
+
+// 默认类型
+interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+}
+
+// 描述性泛型参数
+interface EventHandler<TEvent extends Event> {
+  (event: TEvent): void;
+}
+```
+
+#### 2. 工具类型使用
+- **内置工具类型**：优先使用 TypeScript 内置工具类型
+- **自定义工具类型**：创建可复用的工具类型
+- **条件类型**：使用条件类型进行复杂类型操作
+
+```typescript
+// 使用内置工具类型
+type PartialRevenueRecord = Partial<RevenueRecord>;
+type RequiredRevenueRecord = Required<RevenueRecord>;
+type RevenueRecordKeys = keyof RevenueRecord;
+
+// 自定义工具类型
+type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+type NonNullable<T> = T extends null | undefined ? never : T;
+
+// 条件类型
+type ApiResult<T> = T extends string ? string : T extends number ? number : unknown;
+```
+
+### 类型守卫和类型断言使用准则
+
+#### 1. 类型守卫函数
+- **函数签名**：使用 `value is Type` 语法
+- **运行时检查**：类型守卫必须包含运行时检查
+- **错误处理**：类型守卫失败时提供适当的错误处理
+
+```typescript
+// 类型守卫函数
+function isRevenueRecord(obj: any): obj is RevenueRecord {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    typeof obj.id === 'string' &&
+    typeof obj.amount === 'number' &&
+    typeof obj.type === 'string' &&
+    typeof obj.date === 'string' &&
+    typeof obj.userId === 'string'
+  );
+}
+
+// 使用类型守卫
+function processData(data: unknown) {
+  if (isRevenueRecord(data)) {
+    // data 现在被推断为 RevenueRecord 类型
+    console.log(data.amount);
+  }
+}
+```
+
+#### 2. 类型断言使用
+- **谨慎使用**：只在确定类型时使用类型断言
+- **双重断言**：避免使用双重断言 `as any as Type`
+- **运行时验证**：类型断言后应进行运行时验证
+
+```typescript
+// 正确的类型断言
+const element = document.getElementById('myElement') as HTMLInputElement;
+
+// 避免双重断言
+// const value = data as any as RevenueRecord; // 不推荐
+
+// 类型断言后验证
+const record = data as RevenueRecord;
+if (!isRevenueRecord(record)) {
+  throw new Error('Invalid revenue record');
+}
+```
+
+## 代码质量
+
+### 严格类型检查配置
+
+#### 1. tsconfig.json 配置
+- **严格模式**：启用所有严格类型检查选项
+- **编译选项**：配置合适的编译目标和模块系统
+- **类型根目录**：正确配置类型根目录
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "noImplicitReturns": true,
+    "alwaysStrict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "strictPropertyInitialization": true,
+    "target": "ES2020",
+    "module": "CommonJS",
+    "lib": ["ES2020"],
+    "typeRoots": ["./typings"]
+  }
+}
+```
+
+#### 2. 类型检查规则
+- **禁止 any**：避免使用 any 类型
+- **空值检查**：正确处理 null 和 undefined
+- **类型覆盖**：确保所有代码路径都有类型覆盖
+
+```typescript
+// 避免 any 类型
+function processData(data: unknown) {
+  // 使用 unknown 而非 any
+  if (typeof data === 'string') {
+    return data.toUpperCase();
+  }
+  return '';
+}
+
+// 正确处理空值
+function getValue(obj: { value?: string }): string {
+  return obj.value ?? ''; // 使用空值合并操作符
+}
+```
+
+### 空值安全处理规范
+
+#### 1. 可选链操作符
+- **属性访问**：使用 `?.` 进行安全的属性访问
+- **方法调用**：使用 `?.()` 进行安全的方法调用
+- **数组访问**：使用 `?.[]` 进行安全的数组访问
+
+```typescript
+// 安全的属性访问
+const userName = user?.profile?.name ?? 'Unknown';
+
+// 安全的方法调用
+const result = api?.getData?.() ?? null;
+
+// 安全的数组访问
+const firstItem = items?.[0] ?? null;
+```
+
+#### 2. 空值合并操作符
+- **默认值**：使用 `??` 提供默认值
+- **避免 falsy 陷阱**：区分 null/undefined 和 falsy 值
+- **链式操作**：结合可选链和空值合并
+
+```typescript
+// 使用空值合并
+const config = {
+  timeout: userConfig.timeout ?? 5000,
+  retries: userConfig.retries ?? 3
+};
+
+// 避免 falsy 陷阱
+const count = userInput.count ?? 0; // 0 是有效值
+const name = userInput.name ?? '';  // 空字符串是有效值
+```
+
+### 异步操作类型定义
+
+#### 1. Promise 类型定义
+- **返回类型**：明确指定 Promise 的返回类型
+- **错误处理**：定义统一的错误类型
+- **异步函数**：使用 async/await 语法
+
+```typescript
+// Promise 类型定义
+async function fetchRevenueRecords(): Promise<RevenueRecord[]> {
+  try {
+    const response = await api.get('/revenue');
+    return response.data;
+  } catch (error) {
+    console.error('Failed to fetch revenue records:', error);
+    return [];
+  }
+}
+
+// 错误类型定义
+interface ApiError {
+  code: number;
+  message: string;
+  details?: any;
+}
+
+async function handleApiCall<T>(call: () => Promise<T>): Promise<T | null> {
+  try {
+    return await call();
+  } catch (error) {
+    const apiError = error as ApiError;
+    console.error('API Error:', apiError.message);
+    return null;
+  }
+}
+```
+
+#### 2. 异步状态管理
+- **加载状态**：定义加载状态类型
+- **错误状态**：定义错误状态类型
+- **成功状态**：定义成功状态类型
+
+```typescript
+// 异步状态类型
+type AsyncState<T> = 
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; error: string };
+
+// 使用异步状态
+class RevenueService {
+  private state: AsyncState<RevenueRecord[]> = { status: 'idle' };
+
+  async loadRecords(): Promise<void> {
+    this.state = { status: 'loading' };
+    
+    try {
+      const records = await this.fetchRecords();
+      this.state = { status: 'success', data: records };
+    } catch (error) {
+      this.state = { status: 'error', error: error.message };
+    }
+  }
+}
+```
+
+### 第三方库类型声明要求
+
+#### 1. 类型声明文件
+- **声明文件位置**：放在 `typings` 目录下
+- **模块声明**：为第三方库提供模块声明
+- **全局声明**：为全局变量提供类型声明
+
+```typescript
+// typings/index.d.ts
+declare module 'some-library' {
+  export interface SomeConfig {
+    apiKey: string;
+    timeout?: number;
+  }
+  
+  export function initialize(config: SomeConfig): void;
+}
+
+// 全局声明
+declare global {
+  interface Window {
+    customProperty: string;
+  }
+}
+```
+
+#### 2. 类型兼容性
+- **版本兼容**：确保类型声明与库版本兼容
+- **功能覆盖**：只声明实际使用的功能
+- **类型更新**：定期更新类型声明
+
+```typescript
+// 最小化类型声明
+declare module 'minimal-library' {
+  export function doSomething(param: string): Promise<string>;
+  export const version: string;
+}
+```
+
+#### 3. 类型扩展
+- **模块扩展**：扩展现有模块的类型
+- **接口合并**：使用接口合并扩展类型
+- **命名空间扩展**：使用命名空间扩展类型
+
+```typescript
+// 扩展现有模块
+declare module 'wx' {
+  interface Wx {
+    customMethod(): void;
+  }
+}
+
+// 接口合并
+interface RevenueRecord {
+  customField?: string;
+}
+```

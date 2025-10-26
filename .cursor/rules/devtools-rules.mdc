@@ -1,0 +1,381 @@
+---
+# 触发条件：开发工具相关操作
+pattern:
+  - "**/*.test.{ts,js}"
+  - "**/*.spec.{ts,js}"
+  - "**/test/**"
+  - "**/tests/**"
+  - "jest.config.{js,ts}"
+  - "tsconfig.json"
+  - "**/*.d.ts"
+keywords:
+  - "测试"
+  - "test"
+  - "单元测试"
+  - "集成测试"
+  - "jest"
+  - "调试"
+  - "debug"
+  - "文档"
+  - "注释"
+  - "JSDoc"
+  - "类型声明"
+  - "重构"
+---
+          date: '',
+          userId: ''
+        }
+      },
+      setData: jest.fn(),
+      validateForm: jest.fn(),
+      onSubmit: jest.fn()
+    };
+  });
+
+  it('should validate form data', () => {
+    page.data.form.amount = '100';
+    page.data.form.description = 'Test';
+    page.data.form.date = '2024-01-01';
+    page.data.form.userId = 'test-user';
+
+    const isValid = page.validateForm();
+    expect(isValid).toBe(true);
+  });
+
+  it('should submit form successfully', async () => {
+    page.validateForm.mockReturnValue(true);
+    page.onSubmit.mockResolvedValue(true);
+
+    await page.onSubmit();
+    expect(page.validateForm).toHaveBeenCalled();
+    expect(page.onSubmit).toHaveBeenCalled();
+  });
+});
+```
+
+## 代码维护
+
+### 类型文档生成规范
+
+#### 1. JSDoc 注释规范
+- **函数注释**：为所有函数添加 JSDoc 注释
+- **类型注释**：为复杂类型添加注释
+- **示例代码**：提供使用示例
+
+```typescript
+/**
+ * 营收数据管理类
+ * 提供营收记录的增删改查功能
+ */
+export class RevenueManager {
+  /**
+   * 获取所有营收记录
+   * @returns Promise<RevenueRecord[]> 营收记录列表
+   * @example
+   * ```typescript
+   * const records = await RevenueManager.getAllRecords();
+   * console.log(records.length);
+   * ```
+   */
+  static async getAllRecords(): Promise<RevenueRecord[]> {
+    // 实现代码
+  }
+
+  /**
+   * 添加营收记录
+   * @param record 营收记录数据（不包含 id、createTime、updateTime）
+   * @returns Promise<boolean> 添加是否成功
+   * @throws {Error} 当数据验证失败时抛出错误
+   * @example
+   * ```typescript
+   * const success = await RevenueManager.addRecord({
+   *   amount: 100,
+   *   type: RevenueType.SALES,
+   *   description: '销售收入',
+   *   date: '2024-01-01',
+   *   userId: 'user123'
+   * });
+   * ```
+   */
+  static async addRecord(
+    record: Omit<RevenueRecord, 'id' | 'createTime' | 'updateTime'>
+  ): Promise<boolean> {
+    // 实现代码
+  }
+}
+```
+
+#### 2. 类型定义文档
+- **接口文档**：为接口添加详细文档
+- **枚举文档**：为枚举添加说明文档
+- **工具类型文档**：为工具类型添加文档
+
+```typescript
+/**
+ * 营收记录接口
+ * 定义营收记录的数据结构
+ */
+export interface RevenueRecord {
+  /** 记录唯一标识符 */
+  id: string;
+  /** 营收金额 */
+  amount: number;
+  /** 营收类型 */
+  type: RevenueType;
+  /** 营收日期 */
+  date: string;
+  /** 营收描述（可选） */
+  description?: string;
+  /** 用户ID */
+  userId: string;
+  /** 创建时间戳 */
+  createTime: number;
+  /** 更新时间戳 */
+  updateTime: number;
+}
+
+/**
+ * 营收类型枚举
+ * 定义支持的营收类型
+ */
+export enum RevenueType {
+  /** 销售收入 */
+  SALES = 'sales',
+  /** 服务收入 */
+  SERVICE = 'service',
+  /** 投资收入 */
+  INVESTMENT = 'investment',
+  /** 其他收入 */
+  OTHER = 'other'
+}
+```
+
+### 代码重构安全规则
+
+#### 1. 重构前检查
+- **测试覆盖**：确保有足够的测试覆盖
+- **依赖分析**：分析代码依赖关系
+- **影响评估**：评估重构的影响范围
+
+```typescript
+// 重构前检查工具
+class RefactorChecker {
+  static checkTestCoverage(filePath: string): boolean {
+    // 检查测试覆盖率
+    return true;
+  }
+
+  static analyzeDependencies(filePath: string): string[] {
+    // 分析依赖关系
+    return [];
+  }
+
+  static assessImpact(filePath: string): ImpactAssessment {
+    // 评估影响范围
+    return {
+      affectedFiles: [],
+      riskLevel: 'low',
+      recommendations: []
+    };
+  }
+}
+```
+
+#### 2. 重构执行规范
+- **小步重构**：采用小步重构策略
+- **测试驱动**：重构过程中保持测试通过
+- **版本控制**：使用版本控制管理重构
+
+```typescript
+// 重构执行示例
+class RefactorExecutor {
+  static async safeRefactor(
+    filePath: string,
+    refactorFn: (content: string) => string
+  ): Promise<boolean> {
+    try {
+      // 1. 备份原文件
+      const originalContent = await this.readFile(filePath);
+      
+      // 2. 执行重构
+      const refactoredContent = refactorFn(originalContent);
+      
+      // 3. 验证语法
+      const isValid = await this.validateSyntax(refactoredContent);
+      if (!isValid) {
+        throw new Error('Invalid syntax after refactoring');
+      }
+      
+      // 4. 运行测试
+      const testsPass = await this.runTests();
+      if (!testsPass) {
+        throw new Error('Tests failed after refactoring');
+      }
+      
+      // 5. 应用重构
+      await this.writeFile(filePath, refactoredContent);
+      
+      return true;
+    } catch (error) {
+      console.error('Refactoring failed:', error);
+      return false;
+    }
+  }
+}
+```
+
+### 依赖管理类型检查
+
+#### 1. 依赖版本管理
+- **版本锁定**：锁定依赖版本
+- **版本更新**：定期更新依赖版本
+- **兼容性检查**：检查版本兼容性
+
+```json
+{
+  "dependencies": {
+    "lodash": "^4.17.21"
+  },
+  "devDependencies": {
+    "@types/lodash": "^4.14.191",
+    "typescript": "^4.9.5"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0"
+  }
+}
+```
+
+#### 2. 类型依赖管理
+- **类型包**：安装对应的类型包
+- **类型版本**：保持类型包版本同步
+- **类型冲突**：解决类型冲突
+
+```typescript
+// 依赖类型检查
+class DependencyTypeChecker {
+  static checkTypeDependencies(): TypeCheckResult {
+    const result: TypeCheckResult = {
+      missingTypes: [],
+      versionMismatches: [],
+      conflicts: []
+    };
+
+    // 检查缺失的类型包
+    result.missingTypes = this.findMissingTypes();
+    
+    // 检查版本不匹配
+    result.versionMismatches = this.findVersionMismatches();
+    
+    // 检查类型冲突
+    result.conflicts = this.findTypeConflicts();
+
+    return result;
+  }
+
+  private static findMissingTypes(): string[] {
+    // 实现查找缺失类型包的逻辑
+    return [];
+  }
+
+  private static findVersionMismatches(): VersionMismatch[] {
+    // 实现查找版本不匹配的逻辑
+    return [];
+  }
+
+  private static findTypeConflicts(): TypeConflict[] {
+    // 实现查找类型冲突的逻辑
+    return [];
+  }
+}
+```
+
+### 版本兼容性类型验证
+
+#### 1. 版本兼容性检查
+- **API 兼容性**：检查 API 兼容性
+- **类型兼容性**：检查类型兼容性
+- **行为兼容性**：检查行为兼容性
+
+```typescript
+// 版本兼容性检查器
+class VersionCompatibilityChecker {
+  static checkCompatibility(
+    currentVersion: string,
+    targetVersion: string
+  ): CompatibilityResult {
+    const result: CompatibilityResult = {
+      compatible: true,
+      breakingChanges: [],
+      warnings: [],
+      recommendations: []
+    };
+
+    // 检查破坏性变更
+    result.breakingChanges = this.findBreakingChanges(currentVersion, targetVersion);
+    
+    // 检查警告
+    result.warnings = this.findWarnings(currentVersion, targetVersion);
+    
+    // 生成建议
+    result.recommendations = this.generateRecommendations(currentVersion, targetVersion);
+
+    result.compatible = result.breakingChanges.length === 0;
+
+    return result;
+  }
+
+  private static findBreakingChanges(current: string, target: string): BreakingChange[] {
+    // 实现查找破坏性变更的逻辑
+    return [];
+  }
+
+  private static findWarnings(current: string, target: string): Warning[] {
+    // 实现查找警告的逻辑
+    return [];
+  }
+
+  private static generateRecommendations(current: string, target: string): Recommendation[] {
+    // 实现生成建议的逻辑
+    return [];
+  }
+}
+```
+
+#### 2. 迁移指南生成
+- **自动迁移**：生成自动迁移代码
+- **手动迁移**：提供手动迁移指南
+- **测试验证**：提供迁移后的测试验证
+
+```typescript
+// 迁移指南生成器
+class MigrationGuideGenerator {
+  static generateMigrationGuide(
+    fromVersion: string,
+    toVersion: string
+  ): MigrationGuide {
+    return {
+      fromVersion,
+      toVersion,
+      automaticMigrations: this.generateAutomaticMigrations(fromVersion, toVersion),
+      manualMigrations: this.generateManualMigrations(fromVersion, toVersion),
+      testValidations: this.generateTestValidations(fromVersion, toVersion)
+    };
+  }
+
+  private static generateAutomaticMigrations(from: string, to: string): AutomaticMigration[] {
+    // 生成自动迁移代码
+    return [];
+  }
+
+  private static generateManualMigrations(from: string, to: string): ManualMigration[] {
+    // 生成手动迁移指南
+    return [];
+  }
+
+  private static generateTestValidations(from: string, to: string): TestValidation[] {
+    // 生成测试验证代码
+    return [];
+  }
+}
+```

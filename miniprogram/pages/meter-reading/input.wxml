@@ -1,0 +1,7 @@
+<!--pages/meter-reading/input/input.wxml-->
+<view class="page">
+  <view class="container">
+    <text class="title">抄表录入</text>
+    <text class="subtitle">功能开发中...</text>
+  </view>
+</view>

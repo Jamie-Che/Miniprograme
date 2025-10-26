@@ -1,0 +1,1256 @@
+---
+# 触发条件：性能优化相关操作
+pattern:
+  - "**/pages/**"
+  - "**/components/**"
+  - "**/*.{ts,js}"
+keywords:
+  - "性能"
+  - "performance"
+  - "优化"
+  - "optimize"
+  - "卡顿"
+  - "慢"
+  - "slow"
+  - "列表"
+  - "list"
+  - "虚拟滚动"
+  - "懒加载"
+  - "lazy"
+  - "内存"
+  - "memory"
+  - "泄漏"
+  - "leak"
+  - "渲染"
+  - "render"
+  - "编译"
+  - "compile"
+  - "打包"
+  - "bundle"
+  - "体积"
+  - "size"
+---
+
+# 🚀 性能优化规则
+
+## Skyline 性能规范
+
+### 列表渲染优化规则
+
+#### 1. 虚拟滚动实现
+- **长列表优化**：超过 100 项的数据使用虚拟滚动
+- **可视区域计算**：只渲染可视区域内的元素
+- **滚动性能**：优化滚动事件的性能
+
+```typescript
+// 虚拟滚动实现示例
+class VirtualScrollManager {
+  private containerHeight: number = 0;
+  private itemHeight: number = 50;
+  private scrollTop: number = 0;
+  private data: any[] = [];
+
+  constructor(containerHeight: number, itemHeight: number) {
+    this.containerHeight = containerHeight;
+    this.itemHeight = itemHeight;
+  }
+
+  getVisibleRange(): { start: number; end: number } {
+    const start = Math.floor(this.scrollTop / this.itemHeight);
+    const end = Math.min(
+      start + Math.ceil(this.containerHeight / this.itemHeight) + 1,
+      this.data.length
+    );
+    return { start, end };
+  }
+
+  getVisibleData(): any[] {
+    const { start, end } = this.getVisibleRange();
+    return this.data.slice(start, end).map((item, index) => ({
+      ...item,
+      index: start + index,
+      top: (start + index) * this.itemHeight
+    }));
+  }
+
+  updateScrollTop(scrollTop: number) {
+    this.scrollTop = scrollTop;
+  }
+}
+```
+
+#### 2. 列表项优化
+- **避免复杂计算**：列表项渲染中避免复杂计算
+- **使用 key 属性**：为列表项提供唯一 key
+- **图片懒加载**：列表中的图片使用懒加载
+
+```typescript
+// 列表项优化示例
+Component({
+  data: {
+    records: [] as RevenueRecord[],
+    visibleRecords: [] as RevenueRecord[]
+  },
+
+  lifetimes: {
+    attached() {
+      this.loadRecords();
+    }
+  },
+
+  methods: {
+    async loadRecords() {
+      const records = await RevenueManager.getAllRecords();
+      this.setData({ records });
+      this.updateVisibleRecords();
+    },
+
+    updateVisibleRecords() {
+      const { records } = this.data;
+      // 只显示前 20 条记录，其余使用懒加载
+      const visibleRecords = records.slice(0, 20);
+      this.setData({ visibleRecords });
+    },
+
+    onScrollToLower() {
+      const { records, visibleRecords } = this.data;
+      const currentCount = visibleRecords.length;
+      const nextBatch = records.slice(currentCount, currentCount + 20);
+      
+      this.setData({
+        visibleRecords: [...visibleRecords, ...nextBatch]
+      });
+    }
+  }
+})
+```
+
+#### 3. 数据分页策略
+- **分页加载**：大数据量使用分页加载
+- **预加载**：提前加载下一页数据
+- **缓存策略**：合理使用缓存减少重复请求
+
+```typescript
+// 分页加载示例
+class PaginationManager {
+  private pageSize: number = 20;
+  private currentPage: number = 1;
+  private totalPages: number = 0;
+  private cache = new Map<number, any[]>();
+
+  async loadPage(page: number): Promise<any[]> {
+    // 检查缓存
+    if (this.cache.has(page)) {
+      return this.cache.get(page)!;
+    }
+
+    try {
+      const response = await RevenueManager.queryRecords({
+        page,
+        pageSize: this.pageSize
+      });
+
+      // 缓存数据
+      this.cache.set(page, response.list);
+      
+      // 预加载下一页
+      if (page < this.totalPages) {
+        this.preloadPage(page + 1);
+      }
+
+      return response.list;
+    } catch (error) {
+      console.error('Failed to load page:', error);
+      return [];
+    }
+  }
+
+  private async preloadPage(page: number) {
+    if (!this.cache.has(page)) {
+      try {
+        const response = await RevenueManager.queryRecords({
+          page,
+          pageSize: this.pageSize
+        });
+        this.cache.set(page, response.list);
+      } catch (error) {
+        console.error('Failed to preload page:', error);
+      }
+    }
+  }
+}
+```
+
+### 内存使用监控标准
+
+#### 1. 内存泄漏检测
+- **事件监听清理**：组件销毁时清理事件监听
+- **定时器清理**：清理所有定时器和间隔器
+- **闭包检查**：避免循环引用和闭包泄漏
+
+```typescript
+// 内存泄漏检测示例
+Component({
+  data: {
+    timer: null as number | null,
+    listeners: [] as Function[]
+  },
+
+  lifetimes: {
+    attached() {
+      // 设置定时器
+      const timer = setInterval(() => {
+        this.updateData();
+      }, 1000);
+      
+      this.setData({ timer });
+
+      // 添加事件监听
+      const listener = this.onGlobalEvent.bind(this);
+      wx.onGlobalEvent(listener);
+      this.data.listeners.push(listener);
+    },
+
+    detached() {
+      // 清理定时器
+      if (this.data.timer) {
+        clearInterval(this.data.timer);
+        this.setData({ timer: null });
+      }
+
+      // 清理事件监听
+      this.data.listeners.forEach(listener => {
+        wx.offGlobalEvent(listener);
+      });
+      this.setData({ listeners: [] });
+    }
+  }
+})
+```
+
+#### 2. 内存使用优化
+- **对象池**：使用对象池复用对象
+- **弱引用**：使用弱引用避免强引用
+- **垃圾回收**：主动触发垃圾回收
+
+```typescript
+// 对象池示例
+class ObjectPool<T> {
+  private pool: T[] = [];
+  private createFn: () => T;
+  private resetFn: (obj: T) => void;
+
+  constructor(createFn: () => T, resetFn: (obj: T) => void) {
+    this.createFn = createFn;
+    this.resetFn = resetFn;
+  }
+
+  get(): T {
+    if (this.pool.length > 0) {
+      return this.pool.pop()!;
+    }
+    return this.createFn();
+  }
+
+  release(obj: T) {
+    this.resetFn(obj);
+    this.pool.push(obj);
+  }
+}
+
+// 使用对象池
+const recordPool = new ObjectPool<RevenueRecord>(
+  () => ({} as RevenueRecord),
+  (record) => {
+    Object.keys(record).forEach(key => {
+      delete (record as any)[key];
+    });
+  }
+);
+```
+
+### 渲染层级控制要求
+
+#### 1. DOM 层级优化
+- **减少嵌套**：避免过深的 DOM 嵌套
+- **层级管理**：合理管理 z-index 层级
+- **渲染优化**：使用 transform 而非 position
+
+```css
+/* 渲染层级优化 */
+.optimized-container {
+  /* 使用 transform 而非 position */
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.optimized-item {
+  /* 减少重排重绘 */
+  contain: layout style paint;
+}
+
+/* 避免深层嵌套 */
+.flat-structure {
+  display: flex;
+  flex-direction: column;
+}
+
+.flat-structure > * {
+  flex: 1;
+}
+```
+
+#### 2. 渲染性能监控
+- **FPS 监控**：监控渲染帧率
+- **渲染时间**：监控渲染时间
+- **性能指标**：设置性能指标阈值
+
+```typescript
+// 性能监控示例
+class PerformanceMonitor {
+  private fps: number = 0;
+  private frameCount: number = 0;
+  private lastTime: number = 0;
+
+  startMonitoring() {
+    const monitor = (currentTime: number) => {
+      this.frameCount++;
+      
+      if (currentTime - this.lastTime >= 1000) {
+        this.fps = Math.round((this.frameCount * 1000) / (currentTime - this.lastTime));
+        this.frameCount = 0;
+        this.lastTime = currentTime;
+        
+        // 性能警告
+        if (this.fps < 50) {
+          console.warn(`Low FPS detected: ${this.fps}`);
+        }
+      }
+      
+      requestAnimationFrame(monitor);
+    };
+    
+    requestAnimationFrame(monitor);
+  }
+
+  getFPS(): number {
+    return this.fps;
+  }
+}
+```
+
+### 事件处理优化指南
+
+#### 1. 事件委托
+- **事件冒泡**：利用事件冒泡减少事件监听器
+- **动态绑定**：动态绑定事件监听器
+- **事件清理**：及时清理事件监听器
+
+```typescript
+// 事件委托示例
+Component({
+  data: {
+    items: [] as any[]
+  },
+
+  methods: {
+    onItemClick(e: any) {
+      const { dataset } = e.currentTarget;
+      const itemId = dataset.id;
+      
+      // 处理点击事件
+      this.handleItemClick(itemId);
+    },
+
+    handleItemClick(itemId: string) {
+      // 具体的点击处理逻辑
+      console.log('Item clicked:', itemId);
+    }
+  }
+})
+```
+
+#### 2. 事件节流和防抖
+- **节流**：限制事件触发频率
+- **防抖**：延迟执行事件处理
+- **性能优化**：减少不必要的事件处理
+
+```typescript
+// 节流和防抖工具
+class EventOptimizer {
+  // 节流函数
+  static throttle<T extends (...args: any[]) => any>(
+    func: T,
+    delay: number
+  ): (...args: Parameters<T>) => void {
+    let lastCall = 0;
+    return (...args: Parameters<T>) => {
+      const now = Date.now();
+      if (now - lastCall >= delay) {
+        lastCall = now;
+        func(...args);
+      }
+    };
+  }
+
+  // 防抖函数
+  static debounce<T extends (...args: any[]) => any>(
+    func: T,
+    delay: number
+  ): (...args: Parameters<T>) => void {
+    let timeoutId: number | null = null;
+    return (...args: Parameters<T>) => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(() => {
+        func(...args);
+        timeoutId = null;
+      }, delay);
+    };
+  }
+}
+
+// 使用示例
+const throttledScroll = EventOptimizer.throttle((scrollTop: number) => {
+  // 处理滚动事件
+}, 100);
+
+const debouncedSearch = EventOptimizer.debounce((query: string) => {
+  // 处理搜索事件
+}, 300);
+```
+
+## TypeScript 编译优化
+
+### 类型编译配置规范
+
+#### 1. 编译选项优化
+- **目标版本**：设置合适的编译目标
+- **模块系统**：选择合适的模块系统
+- **类型检查**：平衡类型检查和编译性能
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "lib": ["ES2020"],
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true
+  }
+}
+```
+
+#### 2. 类型检查优化
+- **增量编译**：启用增量编译
+- **类型缓存**：使用类型缓存
+- **并行编译**：启用并行编译
+
+```json
+{
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": ".tsbuildinfo",
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "ts-node": {
+    "transpileOnly": true,
+    "files": true
+  }
+}
+```
+
+### 代码分割和懒加载规则
+
+#### 1. 模块分割策略
+- **按功能分割**：按功能模块分割代码
+- **按页面分割**：按页面分割代码
+- **按组件分割**：按组件分割代码
+
+```typescript
+// 动态导入示例
+class LazyLoader {
+  static async loadRevenueModule() {
+    const module = await import('./revenue');
+    return module.RevenueManager;
+  }
+
+  static async loadUserModule() {
+    const module = await import('./user');
+    return module.UserManager;
+  }
+
+  static async loadSettingsModule() {
+    const module = await import('./settings');
+    return module.SettingsManager;
+  }
+}
+
+// 使用动态导入
+Page({
+  async onLoad() {
+    // 懒加载模块
+    const RevenueManager = await LazyLoader.loadRevenueModule();
+    const records = await RevenueManager.getAllRecords();
+    this.setData({ records });
+  }
+})
+```
+
+#### 2. 组件懒加载
+- **组件按需加载**：按需加载组件
+- **路由懒加载**：路由级别的懒加载
+- **资源懒加载**：资源文件的懒加载
+
+```typescript
+// 组件懒加载示例
+class ComponentLoader {
+  private componentCache = new Map<string, any>();
+
+  async loadComponent(componentName: string) {
+    if (this.componentCache.has(componentName)) {
+      return this.componentCache.get(componentName);
+    }
+
+    try {
+      const component = await import(`../components/${componentName}`);
+      this.componentCache.set(componentName, component);
+      return component;
+    } catch (error) {
+      console.error(`Failed to load component ${componentName}:`, error);
+      return null;
+    }
+  }
+}
+```
+
+### 打包体积控制标准
+
+#### 1. 代码压缩优化
+- **Tree Shaking**：启用 Tree Shaking
+- **代码压缩**：使用代码压缩工具
+- **资源优化**：优化资源文件大小
+
+```json
+{
+  "compilerOptions": {
+    "importHelpers": true,
+    "downlevelIteration": true,
+    "skipLibCheck": true
+  },
+  "bundlerOptions": {
+    "treeShaking": true,
+    "minify": true,
+    "compress": true
+  }
+}
+```
+
+#### 2. 依赖优化
+- **依赖分析**：分析依赖关系
+- **按需引入**：按需引入依赖
+- **版本控制**：控制依赖版本
+
+```typescript
+// 按需引入示例
+// 错误示例 - 全量引入
+import * as _ from 'lodash';
+
+// 正确示例 - 按需引入
+import { debounce, throttle } from 'lodash';
+
+// 或者使用更精确的引入
+import debounce from 'lodash/debounce';
+import throttle from 'lodash/throttle';
+```
+
+### 运行时类型检查配置
+
+#### 1. 开发环境类型检查
+- **严格模式**：开发环境使用严格类型检查
+- **类型断言**：谨慎使用类型断言
+- **运行时验证**：运行时验证类型
+
+```typescript
+// 运行时类型检查
+class RuntimeTypeChecker {
+  static isString(value: any): value is string {
+    return typeof value === 'string';
+  }
+
+  static isNumber(value: any): value is number {
+    return typeof value === 'number' && !isNaN(value);
+  }
+
+  static isRevenueRecord(value: any): value is RevenueRecord {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      this.isString(value.id) &&
+      this.isNumber(value.amount) &&
+      this.isString(value.type) &&
+      this.isString(value.date) &&
+      this.isString(value.userId)
+    );
+  }
+
+  static validateRevenueRecord(data: any): RevenueRecord {
+    if (!this.isRevenueRecord(data)) {
+      throw new Error('Invalid revenue record data');
+    }
+    return data;
+  }
+}
+```
+
+#### 2. 生产环境优化
+- **类型擦除**：生产环境移除类型信息
+- **性能优化**：优化运行时性能
+- **错误处理**：简化错误处理
+
+```typescript
+// 生产环境优化
+const isProduction = process.env.NODE_ENV === 'production';
+
+class ProductionOptimizer {
+  static log(message: string, ...args: any[]) {
+    if (!isProduction) {
+      console.log(message, ...args);
+    }
+  }
+
+  static warn(message: string, ...args: any[]) {
+    if (!isProduction) {
+      console.warn(message, ...args);
+    }
+  }
+
+  static error(message: string, ...args: any[]) {
+    console.error(message, ...args);
+  }
+}
+```# 🚀 性能优化规则
+
+## Skyline 性能规范
+
+### 列表渲染优化规则
+
+#### 1. 虚拟滚动实现
+- **长列表优化**：超过 100 项的数据使用虚拟滚动
+- **可视区域计算**：只渲染可视区域内的元素
+- **滚动性能**：优化滚动事件的性能
+
+```typescript
+// 虚拟滚动实现示例
+class VirtualScrollManager {
+  private containerHeight: number = 0;
+  private itemHeight: number = 50;
+  private scrollTop: number = 0;
+  private data: any[] = [];
+
+  constructor(containerHeight: number, itemHeight: number) {
+    this.containerHeight = containerHeight;
+    this.itemHeight = itemHeight;
+  }
+
+  getVisibleRange(): { start: number; end: number } {
+    const start = Math.floor(this.scrollTop / this.itemHeight);
+    const end = Math.min(
+      start + Math.ceil(this.containerHeight / this.itemHeight) + 1,
+      this.data.length
+    );
+    return { start, end };
+  }
+
+  getVisibleData(): any[] {
+    const { start, end } = this.getVisibleRange();
+    return this.data.slice(start, end).map((item, index) => ({
+      ...item,
+      index: start + index,
+      top: (start + index) * this.itemHeight
+    }));
+  }
+
+  updateScrollTop(scrollTop: number) {
+    this.scrollTop = scrollTop;
+  }
+}
+```
+
+#### 2. 列表项优化
+- **避免复杂计算**：列表项渲染中避免复杂计算
+- **使用 key 属性**：为列表项提供唯一 key
+- **图片懒加载**：列表中的图片使用懒加载
+
+```typescript
+// 列表项优化示例
+Component({
+  data: {
+    records: [] as RevenueRecord[],
+    visibleRecords: [] as RevenueRecord[]
+  },
+
+  lifetimes: {
+    attached() {
+      this.loadRecords();
+    }
+  },
+
+  methods: {
+    async loadRecords() {
+      const records = await RevenueManager.getAllRecords();
+      this.setData({ records });
+      this.updateVisibleRecords();
+    },
+
+    updateVisibleRecords() {
+      const { records } = this.data;
+      // 只显示前 20 条记录，其余使用懒加载
+      const visibleRecords = records.slice(0, 20);
+      this.setData({ visibleRecords });
+    },
+
+    onScrollToLower() {
+      const { records, visibleRecords } = this.data;
+      const currentCount = visibleRecords.length;
+      const nextBatch = records.slice(currentCount, currentCount + 20);
+      
+      this.setData({
+        visibleRecords: [...visibleRecords, ...nextBatch]
+      });
+    }
+  }
+})
+```
+
+#### 3. 数据分页策略
+- **分页加载**：大数据量使用分页加载
+- **预加载**：提前加载下一页数据
+- **缓存策略**：合理使用缓存减少重复请求
+
+```typescript
+// 分页加载示例
+class PaginationManager {
+  private pageSize: number = 20;
+  private currentPage: number = 1;
+  private totalPages: number = 0;
+  private cache = new Map<number, any[]>();
+
+  async loadPage(page: number): Promise<any[]> {
+    // 检查缓存
+    if (this.cache.has(page)) {
+      return this.cache.get(page)!;
+    }
+
+    try {
+      const response = await RevenueManager.queryRecords({
+        page,
+        pageSize: this.pageSize
+      });
+
+      // 缓存数据
+      this.cache.set(page, response.list);
+      
+      // 预加载下一页
+      if (page < this.totalPages) {
+        this.preloadPage(page + 1);
+      }
+
+      return response.list;
+    } catch (error) {
+      console.error('Failed to load page:', error);
+      return [];
+    }
+  }
+
+  private async preloadPage(page: number) {
+    if (!this.cache.has(page)) {
+      try {
+        const response = await RevenueManager.queryRecords({
+          page,
+          pageSize: this.pageSize
+        });
+        this.cache.set(page, response.list);
+      } catch (error) {
+        console.error('Failed to preload page:', error);
+      }
+    }
+  }
+}
+```
+
+### 内存使用监控标准
+
+#### 1. 内存泄漏检测
+- **事件监听清理**：组件销毁时清理事件监听
+- **定时器清理**：清理所有定时器和间隔器
+- **闭包检查**：避免循环引用和闭包泄漏
+
+```typescript
+// 内存泄漏检测示例
+Component({
+  data: {
+    timer: null as number | null,
+    listeners: [] as Function[]
+  },
+
+  lifetimes: {
+    attached() {
+      // 设置定时器
+      const timer = setInterval(() => {
+        this.updateData();
+      }, 1000);
+      
+      this.setData({ timer });
+
+      // 添加事件监听
+      const listener = this.onGlobalEvent.bind(this);
+      wx.onGlobalEvent(listener);
+      this.data.listeners.push(listener);
+    },
+
+    detached() {
+      // 清理定时器
+      if (this.data.timer) {
+        clearInterval(this.data.timer);
+        this.setData({ timer: null });
+      }
+
+      // 清理事件监听
+      this.data.listeners.forEach(listener => {
+        wx.offGlobalEvent(listener);
+      });
+      this.setData({ listeners: [] });
+    }
+  }
+})
+```
+
+#### 2. 内存使用优化
+- **对象池**：使用对象池复用对象
+- **弱引用**：使用弱引用避免强引用
+- **垃圾回收**：主动触发垃圾回收
+
+```typescript
+// 对象池示例
+class ObjectPool<T> {
+  private pool: T[] = [];
+  private createFn: () => T;
+  private resetFn: (obj: T) => void;
+
+  constructor(createFn: () => T, resetFn: (obj: T) => void) {
+    this.createFn = createFn;
+    this.resetFn = resetFn;
+  }
+
+  get(): T {
+    if (this.pool.length > 0) {
+      return this.pool.pop()!;
+    }
+    return this.createFn();
+  }
+
+  release(obj: T) {
+    this.resetFn(obj);
+    this.pool.push(obj);
+  }
+}
+
+// 使用对象池
+const recordPool = new ObjectPool<RevenueRecord>(
+  () => ({} as RevenueRecord),
+  (record) => {
+    Object.keys(record).forEach(key => {
+      delete (record as any)[key];
+    });
+  }
+);
+```
+
+### 渲染层级控制要求
+
+#### 1. DOM 层级优化
+- **减少嵌套**：避免过深的 DOM 嵌套
+- **层级管理**：合理管理 z-index 层级
+- **渲染优化**：使用 transform 而非 position
+
+```css
+/* 渲染层级优化 */
+.optimized-container {
+  /* 使用 transform 而非 position */
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.optimized-item {
+  /* 减少重排重绘 */
+  contain: layout style paint;
+}
+
+/* 避免深层嵌套 */
+.flat-structure {
+  display: flex;
+  flex-direction: column;
+}
+
+.flat-structure > * {
+  flex: 1;
+}
+```
+
+#### 2. 渲染性能监控
+- **FPS 监控**：监控渲染帧率
+- **渲染时间**：监控渲染时间
+- **性能指标**：设置性能指标阈值
+
+```typescript
+// 性能监控示例
+class PerformanceMonitor {
+  private fps: number = 0;
+  private frameCount: number = 0;
+  private lastTime: number = 0;
+
+  startMonitoring() {
+    const monitor = (currentTime: number) => {
+      this.frameCount++;
+      
+      if (currentTime - this.lastTime >= 1000) {
+        this.fps = Math.round((this.frameCount * 1000) / (currentTime - this.lastTime));
+        this.frameCount = 0;
+        this.lastTime = currentTime;
+        
+        // 性能警告
+        if (this.fps < 50) {
+          console.warn(`Low FPS detected: ${this.fps}`);
+        }
+      }
+      
+      requestAnimationFrame(monitor);
+    };
+    
+    requestAnimationFrame(monitor);
+  }
+
+  getFPS(): number {
+    return this.fps;
+  }
+}
+```
+
+### 事件处理优化指南
+
+#### 1. 事件委托
+- **事件冒泡**：利用事件冒泡减少事件监听器
+- **动态绑定**：动态绑定事件监听器
+- **事件清理**：及时清理事件监听器
+
+```typescript
+// 事件委托示例
+Component({
+  data: {
+    items: [] as any[]
+  },
+
+  methods: {
+    onItemClick(e: any) {
+      const { dataset } = e.currentTarget;
+      const itemId = dataset.id;
+      
+      // 处理点击事件
+      this.handleItemClick(itemId);
+    },
+
+    handleItemClick(itemId: string) {
+      // 具体的点击处理逻辑
+      console.log('Item clicked:', itemId);
+    }
+  }
+})
+```
+
+#### 2. 事件节流和防抖
+- **节流**：限制事件触发频率
+- **防抖**：延迟执行事件处理
+- **性能优化**：减少不必要的事件处理
+
+```typescript
+// 节流和防抖工具
+class EventOptimizer {
+  // 节流函数
+  static throttle<T extends (...args: any[]) => any>(
+    func: T,
+    delay: number
+  ): (...args: Parameters<T>) => void {
+    let lastCall = 0;
+    return (...args: Parameters<T>) => {
+      const now = Date.now();
+      if (now - lastCall >= delay) {
+        lastCall = now;
+        func(...args);
+      }
+    };
+  }
+
+  // 防抖函数
+  static debounce<T extends (...args: any[]) => any>(
+    func: T,
+    delay: number
+  ): (...args: Parameters<T>) => void {
+    let timeoutId: number | null = null;
+    return (...args: Parameters<T>) => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(() => {
+        func(...args);
+        timeoutId = null;
+      }, delay);
+    };
+  }
+}
+
+// 使用示例
+const throttledScroll = EventOptimizer.throttle((scrollTop: number) => {
+  // 处理滚动事件
+}, 100);
+
+const debouncedSearch = EventOptimizer.debounce((query: string) => {
+  // 处理搜索事件
+}, 300);
+```
+
+## TypeScript 编译优化
+
+### 类型编译配置规范
+
+#### 1. 编译选项优化
+- **目标版本**：设置合适的编译目标
+- **模块系统**：选择合适的模块系统
+- **类型检查**：平衡类型检查和编译性能
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS",
+    "lib": ["ES2020"],
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true
+  }
+}
+```
+
+#### 2. 类型检查优化
+- **增量编译**：启用增量编译
+- **类型缓存**：使用类型缓存
+- **并行编译**：启用并行编译
+
+```json
+{
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": ".tsbuildinfo",
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "ts-node": {
+    "transpileOnly": true,
+    "files": true
+  }
+}
+```
+
+### 代码分割和懒加载规则
+
+#### 1. 模块分割策略
+- **按功能分割**：按功能模块分割代码
+- **按页面分割**：按页面分割代码
+- **按组件分割**：按组件分割代码
+
+```typescript
+// 动态导入示例
+class LazyLoader {
+  static async loadRevenueModule() {
+    const module = await import('./revenue');
+    return module.RevenueManager;
+  }
+
+  static async loadUserModule() {
+    const module = await import('./user');
+    return module.UserManager;
+  }
+
+  static async loadSettingsModule() {
+    const module = await import('./settings');
+    return module.SettingsManager;
+  }
+}
+
+// 使用动态导入
+Page({
+  async onLoad() {
+    // 懒加载模块
+    const RevenueManager = await LazyLoader.loadRevenueModule();
+    const records = await RevenueManager.getAllRecords();
+    this.setData({ records });
+  }
+})
+```
+
+#### 2. 组件懒加载
+- **组件按需加载**：按需加载组件
+- **路由懒加载**：路由级别的懒加载
+- **资源懒加载**：资源文件的懒加载
+
+```typescript
+// 组件懒加载示例
+class ComponentLoader {
+  private componentCache = new Map<string, any>();
+
+  async loadComponent(componentName: string) {
+    if (this.componentCache.has(componentName)) {
+      return this.componentCache.get(componentName);
+    }
+
+    try {
+      const component = await import(`../components/${componentName}`);
+      this.componentCache.set(componentName, component);
+      return component;
+    } catch (error) {
+      console.error(`Failed to load component ${componentName}:`, error);
+      return null;
+    }
+  }
+}
+```
+
+### 打包体积控制标准
+
+#### 1. 代码压缩优化
+- **Tree Shaking**：启用 Tree Shaking
+- **代码压缩**：使用代码压缩工具
+- **资源优化**：优化资源文件大小
+
+```json
+{
+  "compilerOptions": {
+    "importHelpers": true,
+    "downlevelIteration": true,
+    "skipLibCheck": true
+  },
+  "bundlerOptions": {
+    "treeShaking": true,
+    "minify": true,
+    "compress": true
+  }
+}
+```
+
+#### 2. 依赖优化
+- **依赖分析**：分析依赖关系
+- **按需引入**：按需引入依赖
+- **版本控制**：控制依赖版本
+
+```typescript
+// 按需引入示例
+// 错误示例 - 全量引入
+import * as _ from 'lodash';
+
+// 正确示例 - 按需引入
+import { debounce, throttle } from 'lodash';
+
+// 或者使用更精确的引入
+import debounce from 'lodash/debounce';
+import throttle from 'lodash/throttle';
+```
+
+### 运行时类型检查配置
+
+#### 1. 开发环境类型检查
+- **严格模式**：开发环境使用严格类型检查
+- **类型断言**：谨慎使用类型断言
+- **运行时验证**：运行时验证类型
+
+```typescript
+// 运行时类型检查
+class RuntimeTypeChecker {
+  static isString(value: any): value is string {
+    return typeof value === 'string';
+  }
+
+  static isNumber(value: any): value is number {
+    return typeof value === 'number' && !isNaN(value);
+  }
+
+  static isRevenueRecord(value: any): value is RevenueRecord {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      this.isString(value.id) &&
+      this.isNumber(value.amount) &&
+      this.isString(value.type) &&
+      this.isString(value.date) &&
+      this.isString(value.userId)
+    );
+  }
+
+  static validateRevenueRecord(data: any): RevenueRecord {
+    if (!this.isRevenueRecord(data)) {
+      throw new Error('Invalid revenue record data');
+    }
+    return data;
+  }
+}
+```
+
+#### 2. 生产环境优化
+- **类型擦除**：生产环境移除类型信息
+- **性能优化**：优化运行时性能
+- **错误处理**：简化错误处理
+
+```typescript
+// 生产环境优化
+const isProduction = process.env.NODE_ENV === 'production';
+
+class ProductionOptimizer {
+  static log(message: string, ...args: any[]) {
+    if (!isProduction) {
+      console.log(message, ...args);
+    }
+  }
+
+  static warn(message: string, ...args: any[]) {
+    if (!isProduction) {
+      console.warn(message, ...args);
+    }
+  }
+
+  static error(message: string, ...args: any[]) {
+    console.error(message, ...args);
+  }
+}
+```

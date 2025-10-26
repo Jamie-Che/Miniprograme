@@ -1,0 +1,492 @@
+---
+# 触发条件：Skyline 渲染引擎相关操作
+pattern:
+  - "**/app.json"
+  - "**/pages/**/*.{ts,js,json,wxml,wxss}"
+  - "**/components/**/*.{ts,js,json,wxml,wxss}"
+keywords:
+  - "skyline"
+  - "Skyline"
+  - "渲染"
+  - "render"
+  - "glass-easel"
+  - "自定义组件"
+  - "component"
+  - "样式"
+  - "style"
+  - "布局"
+  - "layout"
+  - "动画"
+  - "animation"
+  - "响应式"
+  - "responsive"
+  - "CSS"
+  - "flex"
+  - "grid"
+---
+
+# 🎯 Skyline 特有规则
+
+## 渲染引擎相关
+
+### Skyline 渲染模式专属组件使用规范
+
+#### 1. 组件框架配置
+```json
+// app.json 中必须配置
+{
+  "renderer": "skyline",
+  "rendererOptions": {
+    "skyline": {
+      "defaultDisplayBlock": true,
+      "defaultContentBox": true,
+      "disableABTest": true,
+      "sdkVersionBegin": "3.0.0",
+      "sdkVersionEnd": "15.255.255"
+    }
+  },
+  "componentFramework": "glass-easel"
+}
+```
+
+#### 2. 组件定义规范
+- **必须使用 glass-easel 框架**：所有自定义组件必须基于 glass-easel 框架开发
+- **多插槽支持**：在组件选项中启用 `multipleSlots: true`
+- **属性类型定义**：所有 properties 必须明确指定类型和默认值
+
+```typescript
+Component({
+  options: {
+    multipleSlots: true
+  },
+  properties: {
+    title: {
+      type: String,
+      value: ''
+    },
+    loading: {
+      type: Boolean,
+      value: false
+    }
+  }
+})
+```
+
+#### 3. 生命周期使用规范
+- **使用 lifetimes 钩子**：优先使用 `lifetimes.attached()` 而非 `attached()`
+- **错误处理**：所有系统 API 调用必须包含 try-catch 错误处理
+- **性能优化**：避免在生命周期中进行重复计算
+
+```typescript
+lifetimes: {
+  attached() {
+    try {
+      const systemInfo = wx.getSystemInfoSync()
+      // 处理系统信息
+    } catch (error) {
+      console.error('Failed to get system info:', error)
+    }
+  }
+}
+```
+
+### 高性能列表组件使用规则
+
+#### 1. 列表渲染优化
+- **虚拟滚动**：长列表必须使用虚拟滚动技术
+- **懒加载**：启用 `lazyCodeLoading: "requiredComponents"`
+- **分页加载**：大数据量必须实现分页机制
+
+#### 2. 列表项优化
+- **避免复杂计算**：列表项渲染中避免复杂计算
+- **使用 key 属性**：为列表项提供唯一 key
+- **图片懒加载**：列表中的图片必须使用懒加载
+
+#### 3. 内存管理
+- **及时清理**：组件销毁时清理事件监听和定时器
+- **避免内存泄漏**：避免循环引用和闭包泄漏
+
+### 自定义组件在 Skyline 下的特殊要求
+
+#### 1. 事件处理规范
+- **事件冒泡控制**：使用 `bubbles: false` 控制事件冒泡
+- **事件参数类型**：事件参数必须明确类型定义
+- **异步事件处理**：避免在事件处理中进行同步阻塞操作
+
+```typescript
+methods: {
+  back() {
+    const data = this.data
+    if (data.delta) {
+      wx.navigateBack({
+        delta: data.delta
+      })
+    }
+    this.triggerEvent('back', { delta: data.delta }, {})
+  }
+}
+```
+
+#### 2. 数据绑定优化
+- **避免深层嵌套**：数据绑定避免超过 3 层嵌套
+- **使用计算属性**：复杂计算使用计算属性而非模板表达式
+- **批量更新**：使用 `setData` 批量更新数据
+
+#### 3. 样式隔离
+- **组件样式隔离**：使用 `styleIsolation: 'isolated'`
+- **避免全局样式污染**：组件样式不污染全局
+- **CSS 变量使用**：优先使用 CSS 变量进行主题定制
+
+### 渲染性能优化准则
+
+#### 1. 渲染层级控制
+- **减少渲染层级**：避免过深的 DOM 嵌套
+- **使用 transform**：动画优先使用 transform 属性
+- **避免重排重绘**：减少引起重排重绘的操作
+
+#### 2. 动画实现标准
+- **硬件加速**：使用 `transform3d` 启用硬件加速
+- **动画性能**：避免同时进行多个复杂动画
+- **动画优化**：使用 `will-change` 属性预告动画
+
+```css
+.animated-element {
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+}
+```
+
+#### 3. 资源加载优化
+- **图片压缩**：所有图片必须压缩优化
+- **资源预加载**：关键资源使用预加载
+- **按需加载**：非关键资源使用按需加载
+
+## 样式与布局
+
+### Skyline 支持的 CSS 特性使用规范
+
+#### 1. CSS 特性支持
+- **Flexbox 布局**：优先使用 Flexbox 进行布局
+- **Grid 布局**：复杂布局可使用 Grid（需测试兼容性）
+- **CSS 变量**：使用 CSS 变量进行主题管理
+
+#### 2. 样式命名规范
+- **BEM 命名法**：使用 BEM 命名规范
+- **组件前缀**：组件样式使用组件名作为前缀
+- **避免样式冲突**：使用唯一的样式类名
+
+```css
+.navigation-bar {
+  &__title {
+    font-size: 18px;
+  }
+  
+  &--loading {
+    opacity: 0.6;
+  }
+}
+```
+
+### 布局引擎差异处理规则
+
+#### 1. 兼容性处理
+- **降级方案**：为不支持的特性提供降级方案
+- **特性检测**：使用特性检测判断支持情况
+- **渐进增强**：基础功能优先，增强功能渐进添加
+
+#### 2. 布局适配
+- **响应式设计**：使用相对单位进行响应式设计
+- **安全区域适配**：正确处理刘海屏和安全区域
+- **多设备适配**：适配不同屏幕尺寸和分辨率
+
+```css
+.safe-area-top {
+  height: calc(var(--height) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+```
+
+### 动画实现标准
+
+#### 1. 动画性能
+- **60fps 目标**：所有动画必须达到 60fps
+- **GPU 加速**：使用 transform 和 opacity 进行动画
+- **避免布局动画**：避免使用引起布局变化的属性
+
+#### 2. 动画设计
+- **缓动函数**：使用合适的缓动函数
+- **动画时长**：动画时长控制在 300ms 以内
+- **动画反馈**：提供适当的动画反馈
+
+```css
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+```
+
+### 响应式设计适配要求
+
+#### 1. 断点设计
+- **移动优先**：采用移动优先的设计策略
+- **断点设置**：设置合理的断点进行适配
+- **弹性布局**：使用弹性布局适应不同屏幕
+
+#### 2. 内容适配
+- **文字大小**：使用相对单位设置文字大小
+- **图片适配**：图片使用响应式尺寸
+- **间距适配**：使用相对单位设置间距
+
+```css
+.responsive-text {
+  font-size: clamp(14px, 4vw, 18px);
+}
+
+.responsive-image {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+```# 🎯 Skyline 特有规则
+
+## 渲染引擎相关
+
+### Skyline 渲染模式专属组件使用规范
+
+#### 1. 组件框架配置
+```json
+// app.json 中必须配置
+{
+  "renderer": "skyline",
+  "rendererOptions": {
+    "skyline": {
+      "defaultDisplayBlock": true,
+      "defaultContentBox": true,
+      "disableABTest": true,
+      "sdkVersionBegin": "3.0.0",
+      "sdkVersionEnd": "15.255.255"
+    }
+  },
+  "componentFramework": "glass-easel"
+}
+```
+
+#### 2. 组件定义规范
+- **必须使用 glass-easel 框架**：所有自定义组件必须基于 glass-easel 框架开发
+- **多插槽支持**：在组件选项中启用 `multipleSlots: true`
+- **属性类型定义**：所有 properties 必须明确指定类型和默认值
+
+```typescript
+Component({
+  options: {
+    multipleSlots: true
+  },
+  properties: {
+    title: {
+      type: String,
+      value: ''
+    },
+    loading: {
+      type: Boolean,
+      value: false
+    }
+  }
+})
+```
+
+#### 3. 生命周期使用规范
+- **使用 lifetimes 钩子**：优先使用 `lifetimes.attached()` 而非 `attached()`
+- **错误处理**：所有系统 API 调用必须包含 try-catch 错误处理
+- **性能优化**：避免在生命周期中进行重复计算
+
+```typescript
+lifetimes: {
+  attached() {
+    try {
+      const systemInfo = wx.getSystemInfoSync()
+      // 处理系统信息
+    } catch (error) {
+      console.error('Failed to get system info:', error)
+    }
+  }
+}
+```
+
+### 高性能列表组件使用规则
+
+#### 1. 列表渲染优化
+- **虚拟滚动**：长列表必须使用虚拟滚动技术
+- **懒加载**：启用 `lazyCodeLoading: "requiredComponents"`
+- **分页加载**：大数据量必须实现分页机制
+
+#### 2. 列表项优化
+- **避免复杂计算**：列表项渲染中避免复杂计算
+- **使用 key 属性**：为列表项提供唯一 key
+- **图片懒加载**：列表中的图片必须使用懒加载
+
+#### 3. 内存管理
+- **及时清理**：组件销毁时清理事件监听和定时器
+- **避免内存泄漏**：避免循环引用和闭包泄漏
+
+### 自定义组件在 Skyline 下的特殊要求
+
+#### 1. 事件处理规范
+- **事件冒泡控制**：使用 `bubbles: false` 控制事件冒泡
+- **事件参数类型**：事件参数必须明确类型定义
+- **异步事件处理**：避免在事件处理中进行同步阻塞操作
+
+```typescript
+methods: {
+  back() {
+    const data = this.data
+    if (data.delta) {
+      wx.navigateBack({
+        delta: data.delta
+      })
+    }
+    this.triggerEvent('back', { delta: data.delta }, {})
+  }
+}
+```
+
+#### 2. 数据绑定优化
+- **避免深层嵌套**：数据绑定避免超过 3 层嵌套
+- **使用计算属性**：复杂计算使用计算属性而非模板表达式
+- **批量更新**：使用 `setData` 批量更新数据
+
+#### 3. 样式隔离
+- **组件样式隔离**：使用 `styleIsolation: 'isolated'`
+- **避免全局样式污染**：组件样式不污染全局
+- **CSS 变量使用**：优先使用 CSS 变量进行主题定制
+
+### 渲染性能优化准则
+
+#### 1. 渲染层级控制
+- **减少渲染层级**：避免过深的 DOM 嵌套
+- **使用 transform**：动画优先使用 transform 属性
+- **避免重排重绘**：减少引起重排重绘的操作
+
+#### 2. 动画实现标准
+- **硬件加速**：使用 `transform3d` 启用硬件加速
+- **动画性能**：避免同时进行多个复杂动画
+- **动画优化**：使用 `will-change` 属性预告动画
+
+```css
+.animated-element {
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+}
+```
+
+#### 3. 资源加载优化
+- **图片压缩**：所有图片必须压缩优化
+- **资源预加载**：关键资源使用预加载
+- **按需加载**：非关键资源使用按需加载
+
+## 样式与布局
+
+### Skyline 支持的 CSS 特性使用规范
+
+#### 1. CSS 特性支持
+- **Flexbox 布局**：优先使用 Flexbox 进行布局
+- **Grid 布局**：复杂布局可使用 Grid（需测试兼容性）
+- **CSS 变量**：使用 CSS 变量进行主题管理
+
+#### 2. 样式命名规范
+- **BEM 命名法**：使用 BEM 命名规范
+- **组件前缀**：组件样式使用组件名作为前缀
+- **避免样式冲突**：使用唯一的样式类名
+
+```css
+.navigation-bar {
+  &__title {
+    font-size: 18px;
+  }
+  
+  &--loading {
+    opacity: 0.6;
+  }
+}
+```
+
+### 布局引擎差异处理规则
+
+#### 1. 兼容性处理
+- **降级方案**：为不支持的特性提供降级方案
+- **特性检测**：使用特性检测判断支持情况
+- **渐进增强**：基础功能优先，增强功能渐进添加
+
+#### 2. 布局适配
+- **响应式设计**：使用相对单位进行响应式设计
+- **安全区域适配**：正确处理刘海屏和安全区域
+- **多设备适配**：适配不同屏幕尺寸和分辨率
+
+```css
+.safe-area-top {
+  height: calc(var(--height) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+```
+
+### 动画实现标准
+
+#### 1. 动画性能
+- **60fps 目标**：所有动画必须达到 60fps
+- **GPU 加速**：使用 transform 和 opacity 进行动画
+- **避免布局动画**：避免使用引起布局变化的属性
+
+#### 2. 动画设计
+- **缓动函数**：使用合适的缓动函数
+- **动画时长**：动画时长控制在 300ms 以内
+- **动画反馈**：提供适当的动画反馈
+
+```css
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+```
+
+### 响应式设计适配要求
+
+#### 1. 断点设计
+- **移动优先**：采用移动优先的设计策略
+- **断点设置**：设置合理的断点进行适配
+- **弹性布局**：使用弹性布局适应不同屏幕
+
+#### 2. 内容适配
+- **文字大小**：使用相对单位设置文字大小
+- **图片适配**：图片使用响应式尺寸
+- **间距适配**：使用相对单位设置间距
+
+```css
+.responsive-text {
+  font-size: clamp(14px, 4vw, 18px);
+}
+
+.responsive-image {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+```

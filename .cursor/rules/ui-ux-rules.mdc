@@ -1,0 +1,816 @@
+---
+# 触发条件：UI/UX 相关操作
+pattern:
+  - "**/*.wxml"
+  - "**/*.wxss"
+  - "**/*.css"
+  - "**/components/**"
+  - "**/styles/**"
+keywords:
+  - "UI"
+  - "UX"
+  - "界面"
+  - "交互"
+  - "体验"
+  - "用户体验"
+  - "设计"
+  - "design"
+  - "样式"
+  - "style"
+  - "布局"
+  - "layout"
+  - "动画"
+  - "animation"
+  - "响应式"
+  - "responsive"
+---
+
+# 🎨 UI/UX 设计规范
+
+## 🎯 设计原则
+
+### 1. 用户中心原则
+- **易用性**：操作简单直观，降低学习成本
+- **一致性**：界面风格和交互方式保持一致
+- **反馈性**：每个操作都有明确的反馈
+- **容错性**：允许用户犯错并提供恢复机制
+
+### 2. 简洁性原则
+- **信息层级**：重要信息突出显示
+- **视觉简洁**：避免过多装饰元素
+- **内容优先**：内容为王，形式服务于内容
+- **空间利用**：合理利用空白空间
+
+### 3. 效率原则
+- **快速响应**：操作响应及时
+- **减少步骤**：简化操作流程
+- **智能预测**：预测用户需求
+- **批量操作**：支持高效的批量处理
+
+## 🎨 视觉设计规范
+
+### 1️⃣ 颜色系统
+
+#### 主题色定义
+```css
+/* 主色调 */
+:root {
+  /* 品牌色 */
+  --color-primary: #1677ff;
+  --color-primary-light: #4096ff;
+  --color-primary-dark: #0958d9;
+  --color-primary-bg: #e6f4ff;
+  
+  /* 成功色 */
+  --color-success: #52c41a;
+  --color-success-light: #73d13d;
+  --color-success-bg: #f6ffed;
+  
+  /* 警告色 */
+  --color-warning: #faad14;
+  --color-warning-light: #ffc53d;
+  --color-warning-bg: #fffbe6;
+  
+  /* 错误色 */
+  --color-error: #ff4d4f;
+  --color-error-light: #ff7875;
+  --color-error-bg: #fff1f0;
+  
+  /* 中性色 */
+  --color-text-primary: rgba(0, 0, 0, 0.88);
+  --color-text-secondary: rgba(0, 0, 0, 0.65);
+  --color-text-tertiary: rgba(0, 0, 0, 0.45);
+  --color-text-disabled: rgba(0, 0, 0, 0.25);
+  
+  /* 背景色 */
+  --color-bg-base: #ffffff;
+  --color-bg-secondary: #fafafa;
+  --color-bg-tertiary: #f5f5f5;
+  
+  /* 边框色 */
+  --color-border: #d9d9d9;
+  --color-border-secondary: #f0f0f0;
+}
+```
+
+#### 颜色使用规范
+```css
+/* ✅ 正确：使用语义化的颜色变量 */
+.success-button {
+  background-color: var(--color-success);
+  color: #fff;
+}
+
+.error-text {
+  color: var(--color-error);
+}
+
+/* ❌ 错误：直接使用硬编码的颜色值 */
+.button {
+  background-color: #52c41a;  /* 不推荐 */
+}
+```
+
+### 2️⃣ 字体系统
+
+#### 字体大小
+```css
+:root {
+  /* 字体大小 */
+  --font-size-xs: 20rpx;    /* 10px */
+  --font-size-sm: 24rpx;    /* 12px */
+  --font-size-base: 28rpx;  /* 14px */
+  --font-size-lg: 32rpx;    /* 16px */
+  --font-size-xl: 36rpx;    /* 18px */
+  --font-size-xxl: 40rpx;   /* 20px */
+  
+  /* 标题大小 */
+  --font-size-h1: 48rpx;    /* 24px */
+  --font-size-h2: 40rpx;    /* 20px */
+  --font-size-h3: 36rpx;    /* 18px */
+  --font-size-h4: 32rpx;    /* 16px */
+  
+  /* 行高 */
+  --line-height-base: 1.5;
+  --line-height-tight: 1.3;
+  --line-height-loose: 1.8;
+}
+```
+
+#### 字体使用
+```css
+/* 标题文本 */
+.page-title {
+  font-size: var(--font-size-h1);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+}
+
+/* 正文文本 */
+.body-text {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  color: var(--color-text-primary);
+}
+
+/* 辅助文本 */
+.helper-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+```
+
+### 3️⃣ 间距系统
+
+#### 间距定义
+```css
+:root {
+  /* 基础间距单位 8rpx */
+  --space-xs: 8rpx;     /* 4px */
+  --space-sm: 16rpx;    /* 8px */
+  --space-md: 24rpx;    /* 12px */
+  --space-lg: 32rpx;    /* 16px */
+  --space-xl: 48rpx;    /* 24px */
+  --space-xxl: 64rpx;   /* 32px */
+  
+  /* 容器间距 */
+  --padding-page: 32rpx;      /* 页面内边距 */
+  --padding-container: 24rpx;  /* 容器内边距 */
+  --padding-card: 32rpx;       /* 卡片内边距 */
+}
+```
+
+#### 间距使用
+```css
+/* ✅ 正确：使用间距变量 */
+.page-container {
+  padding: var(--padding-page);
+}
+
+.card {
+  padding: var(--padding-card);
+  margin-bottom: var(--space-lg);
+}
+
+/* ❌ 错误：使用任意间距值 */
+.container {
+  padding: 23rpx;  /* 不符合间距系统 */
+}
+```
+
+### 4️⃣ 圆角系统
+
+```css
+:root {
+  --radius-xs: 4rpx;
+  --radius-sm: 8rpx;
+  --radius-md: 12rpx;
+  --radius-lg: 16rpx;
+  --radius-xl: 20rpx;
+  --radius-round: 9999rpx;  /* 完全圆角 */
+}
+
+/* 使用示例 */
+.button {
+  border-radius: var(--radius-sm);
+}
+
+.card {
+  border-radius: var(--radius-md);
+}
+
+.avatar {
+  border-radius: var(--radius-round);
+}
+```
+
+### 5️⃣ 阴影系统
+
+```css
+:root {
+  /* 阴影层级 */
+  --shadow-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4rpx 16rpx rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 16rpx 48rpx rgba(0, 0, 0, 0.18);
+}
+
+/* 使用示例 */
+.card {
+  box-shadow: var(--shadow-sm);
+}
+
+.modal {
+  box-shadow: var(--shadow-lg);
+}
+```
+
+## 📐 布局规范
+
+### 1️⃣ 栅格系统
+
+#### Flexbox 布局
+```css
+/* 水平布局 */
+.flex-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+/* 垂直布局 */
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 居中布局 */
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 两端对齐 */
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+```
+
+#### Grid 布局（Skyline 支持）
+```css
+/* 响应式网格 */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200rpx, 1fr));
+  gap: var(--space-lg);
+}
+
+/* 固定列数 */
+.grid-3-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+}
+```
+
+### 2️⃣ 页面布局
+
+#### 标准页面结构
+```xml
+<view class="page">
+  <!-- 导航栏 -->
+  <navigation-bar title="页面标题" />
+  
+  <!-- 内容区域 -->
+  <scroll-view class="page-content" scroll-y>
+    <!-- 页面内容 -->
+  </scroll-view>
+  
+  <!-- 底部操作栏（可选） -->
+  <view class="page-footer">
+    <button>确认</button>
+  </view>
+</view>
+```
+
+```css
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-content {
+  flex: 1;
+  padding: var(--padding-page);
+}
+
+.page-footer {
+  padding: var(--space-lg) var(--padding-page);
+  border-top: 1px solid var(--color-border-secondary);
+  background: var(--color-bg-base);
+}
+```
+
+## 🎭 组件规范
+
+### 1️⃣ 按钮组件
+
+#### 按钮类型
+```xml
+<!-- 主要按钮 -->
+<button class="btn btn-primary">主要按钮</button>
+
+<!-- 次要按钮 -->
+<button class="btn btn-secondary">次要按钮</button>
+
+<!-- 文字按钮 -->
+<button class="btn btn-text">文字按钮</button>
+
+<!-- 危险按钮 -->
+<button class="btn btn-danger">删除</button>
+```
+
+```css
+.btn {
+  height: 88rpx;
+  padding: 0 var(--space-xl);
+  font-size: var(--font-size-base);
+  border-radius: var(--radius-sm);
+  transition: all 0.3s;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
+.btn-primary:active {
+  background-color: var(--color-primary-dark);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.btn-danger {
+  background-color: var(--color-error);
+  color: #fff;
+}
+```
+
+#### 按钮尺寸
+```css
+.btn-large {
+  height: 96rpx;
+  font-size: var(--font-size-lg);
+}
+
+.btn-medium {
+  height: 88rpx;
+  font-size: var(--font-size-base);
+}
+
+.btn-small {
+  height: 64rpx;
+  font-size: var(--font-size-sm);
+  padding: 0 var(--space-lg);
+}
+```
+
+### 2️⃣ 卡片组件
+
+```xml
+<view class="card">
+  <view class="card-header">
+    <text class="card-title">标题</text>
+    <text class="card-extra">额外信息</text>
+  </view>
+  <view class="card-body">
+    <!-- 卡片内容 -->
+  </view>
+  <view class="card-footer">
+    <button class="btn btn-text">操作</button>
+  </view>
+</view>
+```
+
+```css
+.card {
+  background: var(--color-bg-base);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-lg) var(--padding-card);
+  border-bottom: 1px solid var(--color-border-secondary);
+}
+
+.card-title {
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.card-body {
+  padding: var(--padding-card);
+}
+
+.card-footer {
+  padding: var(--space-md) var(--padding-card);
+  border-top: 1px solid var(--color-border-secondary);
+}
+```
+
+### 3️⃣ 表单组件
+
+#### 输入框
+```xml
+<view class="form-item">
+  <text class="form-label">金额</text>
+  <input 
+    class="form-input"
+    type="digit"
+    placeholder="请输入金额"
+    value="{{amount}}"
+    bindinput="onAmountInput"
+  />
+  <text class="form-error" wx:if="{{errorMessage}}">
+    {{errorMessage}}
+  </text>
+</view>
+```
+
+```css
+.form-item {
+  margin-bottom: var(--space-lg);
+}
+
+.form-label {
+  display: block;
+  margin-bottom: var(--space-sm);
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+}
+
+.form-input {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 var(--space-lg);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-base);
+}
+
+.form-input:focus {
+  border-color: var(--color-primary);
+}
+
+.form-error {
+  display: block;
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+```
+
+### 4️⃣ 列表组件
+
+```xml
+<scroll-view class="list" scroll-y>
+  <view 
+    class="list-item"
+    wx:for="{{items}}"
+    wx:key="id"
+    bindtap="onItemTap"
+    data-item="{{item}}"
+  >
+    <view class="list-item-main">
+      <text class="list-item-title">{{item.title}}</text>
+      <text class="list-item-desc">{{item.description}}</text>
+    </view>
+    <view class="list-item-extra">
+      <text class="list-item-amount">¥{{item.amount}}</text>
+      <text class="arrow-icon">›</text>
+    </view>
+  </view>
+</scroll-view>
+```
+
+```css
+.list-item {
+  display: flex;
+  align-items: center;
+  padding: var(--space-lg) var(--padding-page);
+  background: var(--color-bg-base);
+  border-bottom: 1px solid var(--color-border-secondary);
+  transition: background 0.3s;
+}
+
+.list-item:active {
+  background: var(--color-bg-secondary);
+}
+
+.list-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item-title {
+  display: block;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-item-desc {
+  display: block;
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.list-item-extra {
+  display: flex;
+  align-items: center;
+  margin-left: var(--space-lg);
+}
+
+.list-item-amount {
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+```
+
+## 🎬 动画规范
+
+### 1️⃣ 过渡动画
+
+```css
+/* 基础过渡 */
+.transition-all {
+  transition: all 0.3s ease;
+}
+
+.transition-colors {
+  transition: color 0.3s, background-color 0.3s;
+}
+
+.transition-transform {
+  transition: transform 0.3s ease-out;
+}
+```
+
+### 2️⃣ 页面转场动画
+
+```css
+/* 淡入淡出 */
+.fade-enter {
+  opacity: 0;
+}
+
+.fade-enter-active {
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+/* 滑动进入 */
+.slide-enter {
+  transform: translateX(100%);
+}
+
+.slide-enter-active {
+  transform: translateX(0);
+  transition: transform 0.3s ease-out;
+}
+```
+
+### 3️⃣ 加载动画
+
+```xml
+<view class="loading">
+  <view class="loading-spinner"></view>
+  <text class="loading-text">加载中...</text>
+</view>
+```
+
+```css
+.loading-spinner {
+  width: 40rpx;
+  height: 40rpx;
+  border: 4rpx solid var(--color-border-secondary);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+```
+
+## 🎯 交互规范
+
+### 1️⃣ 反馈机制
+
+#### 即时反馈
+```typescript
+// 操作成功
+wx.showToast({
+  title: '操作成功',
+  icon: 'success',
+  duration: 1500
+});
+
+// 操作失败
+wx.showToast({
+  title: '操作失败，请重试',
+  icon: 'none',
+  duration: 2000
+});
+
+// 加载状态
+wx.showLoading({
+  title: '加载中...',
+  mask: true
+});
+```
+
+#### 确认操作
+```typescript
+// 危险操作需要确认
+wx.showModal({
+  title: '确认删除',
+  content: '删除后无法恢复，确定要删除吗？',
+  confirmText: '删除',
+  confirmColor: '#ff4d4f',
+  success: (res) => {
+    if (res.confirm) {
+      // 执行删除
+    }
+  }
+});
+```
+
+### 2️⃣ 状态提示
+
+#### 空状态
+```xml
+<view class="empty-state">
+  <image class="empty-icon" src="/images/empty.png" />
+  <text class="empty-text">暂无数据</text>
+  <button class="btn btn-primary" bindtap="onAdd">添加第一条记录</button>
+</view>
+```
+
+```css
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-xxl) var(--padding-page);
+}
+
+.empty-icon {
+  width: 200rpx;
+  height: 200rpx;
+  opacity: 0.3;
+}
+
+.empty-text {
+  margin: var(--space-lg) 0;
+  font-size: var(--font-size-base);
+  color: var(--color-text-tertiary);
+}
+```
+
+#### 错误状态
+```xml
+<view class="error-state">
+  <text class="error-icon">⚠️</text>
+  <text class="error-text">加载失败</text>
+  <button class="btn btn-secondary" bindtap="onRetry">重试</button>
+</view>
+```
+
+### 3️⃣ 手势交互
+
+```css
+/* 点击态 */
+.clickable:active {
+  opacity: 0.6;
+  transform: scale(0.98);
+}
+
+/* 长按态 */
+.long-pressable {
+  user-select: none;
+}
+```
+
+## 📱 响应式设计
+
+### 适配不同屏幕
+```css
+/* 使用 rpx 单位自适应 */
+.container {
+  width: 100%;
+  max-width: 750rpx;  /* 以 iPhone 6 为基准 */
+}
+
+/* 安全区域适配 */
+.page {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+```
+
+## ♿ 无障碍设计
+
+### 语义化标签
+```xml
+<!-- ✅ 使用语义化的 aria 标签 -->
+<button aria-label="删除记录" bindtap="onDelete">
+  <image src="/images/delete.png" />
+</button>
+
+<view role="alert" aria-live="polite">
+  {{errorMessage}}
+</view>
+```
+
+### 可读性
+```css
+/* 确保文本对比度足够 */
+.text {
+  color: var(--color-text-primary);  /* 对比度 > 4.5:1 */
+}
+
+/* 最小可点击区域 */
+.button {
+  min-width: 88rpx;
+  min-height: 88rpx;
+}
+```
+
+## 🎯 最佳实践
+
+### 1. 性能优化
+- ✅ 使用 CSS 动画而非 JS 动画
+- ✅ 避免过度使用阴影和模糊
+- ✅ 图片使用合适的分辨率
+- ✅ 懒加载非首屏内容
+
+### 2. 用户体验
+- ✅ 操作响应时间 < 100ms
+- ✅ 页面加载时间 < 1s
+- ✅ 提供清晰的错误提示
+- ✅ 支持手势操作
+
+### 3. 设计一致性
+- ✅ 统一使用设计变量
+- ✅ 保持组件风格一致
+- ✅ 遵循平台设计规范
+- ✅ 定期进行设计审查
+
+---
+
+**规则版本**: 1.0  
+**最后更新**: 2025-10-25  
+**适用场景**: 注重用户体验的小程序项目

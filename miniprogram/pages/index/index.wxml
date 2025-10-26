@@ -1,0 +1,103 @@
+<!--index.wxml-->
+<view class="page">
+  <scroll-view class="scrollarea" scroll-y type="list">
+    <!-- 户号卡片 -->
+    <view class="account-card" bindtap="goToAccountList">
+      <view wx:if="{{currentAccount}}" class="account-content">
+        <view class="account-header">
+          <view class="account-info">
+            <text class="account-no">户号：{{currentAccount.accountNo}}</text>
+            <text class="account-name">{{currentAccount.userName}}</text>
+          </view>
+          <view class="account-status">
+            <text class="status-badge status-{{currentAccount.status}}">
+              {{currentAccount.status === 'normal' ? '正常' : currentAccount.status === 'arrears' ? '欠费' : '停水'}}
+            </text>
+          </view>
+        </view>
+        <view class="account-detail">
+          <text class="account-address">{{currentAccount.address}}</text>
+        </view>
+        <view class="account-footer">
+          <view class="balance-item">
+            <text class="label">账户余额</text>
+            <text class="value">¥{{currentAccount.balance.toFixed(2)}}</text>
+          </view>
+          <view wx:if="{{currentAccount.arrears > 0}}" class="balance-item arrears">
+            <text class="label">欠费金额</text>
+            <text class="value">¥{{currentAccount.arrears.toFixed(2)}}</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="account-empty" bindtap="goToAddAccount">
+        <text class="empty-icon">+</text>
+        <text class="empty-text">添加户号</text>
+      </view>
+    </view>
+
+    <!-- 当前账单 -->
+    <view wx:if="{{currentBill}}" class="bill-card">
+      <view class="card-header">
+        <text class="card-title">当前账单</text>
+        <text class="bill-period">{{currentBill.period}}</text>
+      </view>
+      <view class="bill-content">
+        <view class="bill-amount">
+          <text class="amount-label">应缴金额</text>
+          <text class="amount-value">¥{{currentBill.totalAmount.toFixed(2)}}</text>
+        </view>
+        <view class="bill-detail">
+          <view class="detail-item">
+            <text class="detail-label">用水量</text>
+            <text class="detail-value">{{currentBill.usage}} m³</text>
+          </view>
+          <view class="detail-item">
+            <text class="detail-label">截止日期</text>
+            <text class="detail-value">{{currentBill.dueDate}}</text>
+          </view>
+        </view>
+        <button class="pay-btn" bindtap="goToPay">立即缴费</button>
+      </view>
+    </view>
+
+    <!-- 快捷功能 -->
+    <view class="quick-menu">
+      <view class="menu-item" bindtap="goToUsageQuery">
+        <text class="menu-icon">📊</text>
+        <text class="menu-text">用水查询</text>
+      </view>
+      <view class="menu-item" bindtap="goToPayHistory">
+        <text class="menu-icon">💰</text>
+        <text class="menu-text">缴费记录</text>
+      </view>
+      <view class="menu-item" bindtap="goToBusinessApply">
+        <text class="menu-icon">📝</text>
+        <text class="menu-text">业务办理</text>
+      </view>
+      <view class="menu-item" bindtap="goToInvoice">
+        <text class="menu-icon">🧾</text>
+        <text class="menu-text">电子发票</text>
+      </view>
+    </view>
+
+    <!-- 通知公告 -->
+    <view class="notice-section">
+      <view class="section-header">
+        <text class="section-title">通知公告</text>
+        <text class="section-more" bindtap="goToNoticeList">更多 ></text>
+      </view>
+      <view class="notice-list">
+        <view wx:for="{{notices}}" wx:key="noticeId" class="notice-item" bindtap="goToNoticeDetail" data-id="{{item.noticeId}}">
+          <view class="notice-type type-{{item.type}}">
+            {{item.type === 'water_stop' ? '停水' : item.type === 'water_quality' ? '水质' : '新闻'}}
+          </view>
+          <text class="notice-title">{{item.title}}</text>
+          <text class="notice-time">{{item.publishTime}}</text>
+        </view>
+        <view wx:if="{{notices.length === 0}}" class="notice-empty">
+          <text>暂无通知</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

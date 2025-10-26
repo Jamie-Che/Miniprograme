@@ -1,0 +1,200 @@
+/* pages/water-fee/bill/bill.wxss */
+.page {
+  height: 100vh;
+  background: #f5f5f5;
+}
+
+.scrollarea {
+  height: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.current-bill {
+  margin: 20rpx;
+  background: white;
+  border-radius: 24rpx;
+  padding: 40rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+}
+
+.bill-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.header-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+.bill-period {
+  font-size: 26rpx;
+  color: #999;
+}
+
+.bill-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 30rpx;
+}
+
+.amount-label {
+  font-size: 26rpx;
+  color: #666;
+  margin-bottom: 12rpx;
+}
+
+.amount-value {
+  font-size: 60rpx;
+  font-weight: bold;
+  color: #ff4757;
+}
+
+.bill-details {
+  background: #f8f9fa;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 30rpx;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.detail-row:last-child {
+  margin-bottom: 0;
+}
+
+.detail-row .label {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.detail-row .value {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.pay-btn {
+  width: 100%;
+  height: 88rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 44rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+  border: none;
+  box-shadow: 0 8rpx 20rpx rgba(102, 126, 234, 0.3);
+}
+
+.pay-btn::after {
+  border: none;
+}
+
+.history-section {
+  margin: 20rpx;
+}
+
+.section-header {
+  padding: 20rpx 0;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+.bill-list {
+  background: white;
+  border-radius: 24rpx;
+  overflow: hidden;
+}
+
+.bill-item {
+  padding: 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.bill-item:last-child {
+  border-bottom: none;
+}
+
+.item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.period {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.status {
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  color: white;
+}
+
+.status.status-paid {
+  background: #2ed573;
+}
+
+.status.status-unpaid {
+  background: #ffa502;
+}
+
+.status.status-overdue {
+  background: #ff4757;
+}
+
+.item-content {
+  display: flex;
+  gap: 40rpx;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.info .label {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.info .value {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.info .value.amount {
+  color: #ff4757;
+}
+
+.empty {
+  padding: 80rpx 0;
+  text-align: center;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999;
+}
+

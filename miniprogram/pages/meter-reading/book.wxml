@@ -1,0 +1,7 @@
+<!--pages/meter-reading/book/book.wxml-->
+<view class="page">
+  <view class="container">
+    <text class="title">表册管理</text>
+    <text class="subtitle">功能开发中...</text>
+  </view>
+</view>

@@ -1,0 +1,84 @@
+<!--pages/water-fee/bill/bill.wxml-->
+<view class="page">
+  <scroll-view class="scrollarea" scroll-y>
+    <!-- 当前账单 -->
+    <view wx:if="{{currentBill}}" class="current-bill">
+      <view class="bill-header">
+        <text class="header-title">当前账单</text>
+        <text class="bill-period">{{currentBill.period}}</text>
+      </view>
+      
+      <view class="bill-amount">
+        <text class="amount-label">应缴金额（元）</text>
+        <text class="amount-value">{{currentBill.totalAmount.toFixed(2)}}</text>
+      </view>
+      
+      <view class="bill-details">
+        <view class="detail-row">
+          <text class="label">本期用水量</text>
+          <text class="value">{{currentBill.usage}} m³</text>
+        </view>
+        <view class="detail-row">
+          <text class="label">水费</text>
+          <text class="value">¥{{currentBill.waterFee.toFixed(2)}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="label">污水处理费</text>
+          <text class="value">¥{{currentBill.sewageFee.toFixed(2)}}</text>
+        </view>
+        <view wx:if="{{currentBill.otherFee > 0}}" class="detail-row">
+          <text class="label">其他费用</text>
+          <text class="value">¥{{currentBill.otherFee.toFixed(2)}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="label">上期读数</text>
+          <text class="value">{{currentBill.previousReading}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="label">本期读数</text>
+          <text class="value">{{currentBill.currentReading}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="label">应缴日期</text>
+          <text class="value">{{currentBill.dueDate}}</text>
+        </view>
+      </view>
+      
+      <button class="pay-btn" bindtap="goToPay">立即缴费</button>
+    </view>
+
+    <!-- 历史账单 -->
+    <view class="history-section">
+      <view class="section-header">
+        <text class="section-title">历史账单</text>
+      </view>
+      
+      <view class="bill-list">
+        <view wx:for="{{historyBills}}" wx:key="billId" class="bill-item" bindtap="viewBillDetail" data-id="{{item.billId}}">
+          <view class="item-header">
+            <text class="period">{{item.period}}</text>
+            <view class="status status-{{item.status}}">
+              {{item.status === 'paid' ? '已缴费' : item.status === 'unpaid' ? '未缴费' : '已逾期'}}
+            </view>
+          </view>
+          
+          <view class="item-content">
+            <view class="info">
+              <text class="label">用水量</text>
+              <text class="value">{{item.usage}} m³</text>
+            </view>
+            <view class="info">
+              <text class="label">金额</text>
+              <text class="value amount">¥{{item.totalAmount.toFixed(2)}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{historyBills.length === 0}}" class="empty">
+          <text class="empty-text">暂无历史账单</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>
+

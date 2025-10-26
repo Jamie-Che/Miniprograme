@@ -1,0 +1,792 @@
+---
+# 触发条件：API 设计相关操作
+pattern:
+  - "**/api/**/*.{ts,js}"
+  - "**/services/**/*.{ts,js}"
+  - "**/types/**/*api*.{ts,js}"
+  - "**/utils/request*.{ts,js}"
+keywords:
+  - "API"
+  - "api"
+  - "接口"
+  - "interface"
+  - "请求"
+  - "request"
+  - "响应"
+  - "response"
+  - "RESTful"
+  - "GraphQL"
+  - "后端"
+  - "backend"
+  - "服务"
+  - "service"
+---
+
+# 🌐 API 设计规则
+
+## 🎯 API 设计核心原则
+
+### 1. 一致性原则
+- **命名一致**：使用统一的命名规范
+- **结构一致**：请求和响应格式统一
+- **错误处理一致**：错误码和错误信息格式统一
+- **版本控制一致**：API 版本管理方式统一
+
+### 2. 简洁性原则
+- **URL 简洁**：资源路径清晰简短
+- **参数明确**：请求参数语义清晰
+- **响应精炼**：返回必要的数据
+- **文档完整**：API 文档详细准确
+
+### 3. 安全性原则
+- **认证授权**：所有接口都要验证权限
+- **数据验证**：严格验证输入参数
+- **敏感数据保护**：加密传输敏感信息
+- **防止攻击**：防范常见安全攻击
+
+## 📋 RESTful API 设计规范
+
+### 1️⃣ URL 设计规范
+
+#### 资源命名
+- ✅ 使用名词而非动词
+- ✅ 使用复数形式
+- ✅ 使用小写字母
+- ✅ 使用连字符分隔
+
+```typescript
+// ❌ 错误的 URL 设计
+/getRevenues         // 使用了动词
+/Revenue             // 使用了单数和大写
+/revenue_list        // 使用了下划线
+
+// ✅ 正确的 URL 设计
+/revenues            // 资源集合
+/revenues/{id}       // 单个资源
+/revenues/{id}/items // 子资源
+```
+
+#### URL 层级
+```typescript
+// 资源层级示例
+/users                    // 用户列表
+/users/{userId}           // 特定用户
+/users/{userId}/orders    // 用户的订单
+/users/{userId}/orders/{orderId}  // 特定订单
+```
+
+### 2️⃣ HTTP 方法规范
+
+#### 标准方法使用
+
+```typescript
+// GET - 查询资源
+GET /revenues           // 获取列表
+GET /revenues/{id}      // 获取单个资源
+
+// POST - 创建资源
+POST /revenues          // 创建新资源
+
+// PUT - 完整更新资源
+PUT /revenues/{id}      // 完整更新资源
+
+// PATCH - 部分更新资源
+PATCH /revenues/{id}    // 部分更新资源
+
+// DELETE - 删除资源
+DELETE /revenues/{id}   // 删除资源
+```
+
+#### 方法语义
+- **GET**: 幂等，无副作用，可缓存
+- **POST**: 非幂等，有副作用
+- **PUT**: 幂等，完整替换
+- **PATCH**: 幂等，部分更新
+- **DELETE**: 幂等，删除资源
+
+### 3️⃣ 请求参数设计
+
+#### 查询参数
+```typescript
+// 分页参数
+interface PaginationParams {
+  page?: number;      // 页码，从 1 开始
+  pageSize?: number;  // 每页数量，默认 20
+  limit?: number;     // 限制数量（可选）
+  offset?: number;    // 偏移量（可选）
+}
+
+// 排序参数
+interface SortParams {
+  sortBy?: string;    // 排序字段
+  order?: 'asc' | 'desc';  // 排序方向
+}
+
+// 筛选参数
+interface FilterParams {
+  type?: RevenueType;
+  startDate?: string;
+  endDate?: string;
+  keyword?: string;
+}
+
+// 完整的查询接口
+interface RevenueQueryParams extends PaginationParams, SortParams, FilterParams {
+  // 可以添加其他查询参数
+}
+
+// 使用示例
+GET /revenues?page=1&pageSize=20&sortBy=createTime&order=desc&type=sales
+```
+
+#### 请求体设计
+```typescript
+// ✅ 良好的请求体设计
+interface CreateRevenueRequest {
+  amount: number;         // 必填
+  type: RevenueType;      // 必填
+  description: string;    // 必填
+  date: string;          // 必填，ISO 8601 格式
+  userId: string;        // 必填
+  tags?: string[];       // 可选
+  metadata?: Record<string, any>;  // 可选，扩展字段
+}
+
+// POST /revenues
+{
+  "amount": 100.00,
+  "type": "sales",
+  "description": "销售收入",
+  "date": "2024-01-01",
+  "userId": "user123",
+  "tags": ["online", "retail"]
+}
+```
+
+### 4️⃣ 响应格式设计
+
+#### 统一响应结构
+```typescript
+/**
+ * API 统一响应格式
+ */
+interface ApiResponse<T = any> {
+  success: boolean;      // 请求是否成功
+  code: number;         // 业务状态码
+  message: string;      // 响应消息
+  data?: T;            // 响应数据
+  timestamp: number;    // 时间戳
+  requestId?: string;   // 请求 ID（用于追踪）
+}
+
+// 成功响应示例
+{
+  "success": true,
+  "code": 0,
+  "message": "操作成功",
+  "data": {
+    "id": "rev_123",
+    "amount": 100.00,
+    "type": "sales"
+  },
+  "timestamp": 1640000000000,
+  "requestId": "req_abc123"
+}
+
+// 失败响应示例
+{
+  "success": false,
+  "code": 1001,
+  "message": "参数验证失败",
+  "data": {
+    "errors": [
+      {
+        "field": "amount",
+        "message": "金额必须大于0"
+      }
+    ]
+  },
+  "timestamp": 1640000000000,
+  "requestId": "req_abc123"
+}
+```
+
+#### 分页响应
+```typescript
+interface PageResponse<T> {
+  list: T[];           // 数据列表
+  total: number;       // 总数
+  page: number;        // 当前页
+  pageSize: number;    // 每页数量
+  hasMore: boolean;    // 是否还有更多
+  totalPages?: number; // 总页数（可选）
+}
+
+// 响应示例
+{
+  "success": true,
+  "code": 0,
+  "message": "查询成功",
+  "data": {
+    "list": [...],
+    "total": 100,
+    "page": 1,
+    "pageSize": 20,
+    "hasMore": true,
+    "totalPages": 5
+  }
+}
+```
+
+### 5️⃣ 状态码规范
+
+#### HTTP 状态码
+```typescript
+// 成功响应 2xx
+200 OK              // 请求成功
+201 Created         // 创建成功
+204 No Content      // 成功但无返回内容
+
+// 客户端错误 4xx
+400 Bad Request     // 请求参数错误
+401 Unauthorized    // 未授权
+403 Forbidden       // 禁止访问
+404 Not Found       // 资源不存在
+409 Conflict        // 资源冲突
+422 Unprocessable Entity  // 验证失败
+429 Too Many Requests     // 请求过多
+
+// 服务器错误 5xx
+500 Internal Server Error  // 服务器内部错误
+502 Bad Gateway           // 网关错误
+503 Service Unavailable   // 服务不可用
+504 Gateway Timeout       // 网关超时
+```
+
+#### 业务状态码
+```typescript
+/**
+ * 业务状态码定义
+ */
+export enum ApiCode {
+  // 成功 0
+  SUCCESS = 0,
+  
+  // 客户端错误 1000-1999
+  INVALID_PARAMS = 1000,      // 参数错误
+  VALIDATION_ERROR = 1001,    // 验证失败
+  MISSING_REQUIRED = 1002,    // 缺少必填参数
+  
+  // 业务错误 2000-2999
+  RESOURCE_NOT_FOUND = 2000,  // 资源不存在
+  RESOURCE_EXISTED = 2001,    // 资源已存在
+  OPERATION_FAILED = 2002,    // 操作失败
+  PERMISSION_DENIED = 2003,   // 权限不足
+  
+  // 系统错误 3000-3999
+  SERVER_ERROR = 3000,        // 服务器错误
+  DATABASE_ERROR = 3001,      // 数据库错误
+  NETWORK_ERROR = 3002,       // 网络错误
+  TIMEOUT = 3003,            // 超时
+}
+```
+
+## 🔧 API 实现规范
+
+### 1️⃣ API 服务层设计
+
+#### 服务类结构
+```typescript
+/**
+ * 营收 API 服务
+ */
+export class RevenueApiService {
+  private baseUrl: string;
+  
+  constructor(baseUrl: string = '/api') {
+    this.baseUrl = baseUrl;
+  }
+  
+  /**
+   * 获取营收列表
+   */
+  async getRevenueList(
+    params: RevenueQueryParams
+  ): Promise<ApiResponse<PageResponse<RevenueRecord>>> {
+    return await request.get<PageResponse<RevenueRecord>>(
+      `${this.baseUrl}/revenues`,
+      { params }
+    );
+  }
+  
+  /**
+   * 获取单个营收记录
+   */
+  async getRevenue(id: string): Promise<ApiResponse<RevenueRecord>> {
+    return await request.get<RevenueRecord>(
+      `${this.baseUrl}/revenues/${id}`
+    );
+  }
+  
+  /**
+   * 创建营收记录
+   */
+  async createRevenue(
+    data: CreateRevenueRequest
+  ): Promise<ApiResponse<RevenueRecord>> {
+    return await request.post<RevenueRecord>(
+      `${this.baseUrl}/revenues`,
+      data
+    );
+  }
+  
+  /**
+   * 更新营收记录
+   */
+  async updateRevenue(
+    id: string,
+    data: Partial<RevenueRecord>
+  ): Promise<ApiResponse<RevenueRecord>> {
+    return await request.patch<RevenueRecord>(
+      `${this.baseUrl}/revenues/${id}`,
+      data
+    );
+  }
+  
+  /**
+   * 删除营收记录
+   */
+  async deleteRevenue(id: string): Promise<ApiResponse<void>> {
+    return await request.delete(
+      `${this.baseUrl}/revenues/${id}`
+    );
+  }
+  
+  /**
+   * 获取统计数据
+   */
+  async getRevenueStats(): Promise<ApiResponse<RevenueStats>> {
+    return await request.get<RevenueStats>(
+      `${this.baseUrl}/revenues/stats`
+    );
+  }
+}
+
+// 导出单例
+export const revenueApi = new RevenueApiService();
+```
+
+### 2️⃣ 请求封装
+
+#### 统一请求配置
+```typescript
+/**
+ * 请求配置
+ */
+interface RequestConfig {
+  baseURL?: string;
+  timeout?: number;
+  headers?: Record<string, string>;
+  withCredentials?: boolean;
+}
+
+/**
+ * 请求拦截器
+ */
+interface RequestInterceptor {
+  onRequest?: (config: RequestConfig) => RequestConfig | Promise<RequestConfig>;
+  onRequestError?: (error: Error) => any;
+  onResponse?: (response: any) => any;
+  onResponseError?: (error: Error) => any;
+}
+
+/**
+ * HTTP 请求类
+ */
+class HttpClient {
+  private config: RequestConfig;
+  private interceptors: RequestInterceptor;
+  
+  constructor(config: RequestConfig = {}) {
+    this.config = {
+      timeout: 30000,
+      ...config
+    };
+    this.interceptors = {};
+  }
+  
+  /**
+   * 添加请求拦截器
+   */
+  addInterceptor(interceptor: RequestInterceptor) {
+    this.interceptors = { ...this.interceptors, ...interceptor };
+  }
+  
+  /**
+   * GET 请求
+   */
+  async get<T = any>(
+    url: string,
+    options?: { params?: any; headers?: any }
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>('GET', url, undefined, options);
+  }
+  
+  /**
+   * POST 请求
+   */
+  async post<T = any>(
+    url: string,
+    data?: any,
+    options?: { headers?: any }
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>('POST', url, data, options);
+  }
+  
+  /**
+   * PUT 请求
+   */
+  async put<T = any>(
+    url: string,
+    data?: any,
+    options?: { headers?: any }
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>('PUT', url, data, options);
+  }
+  
+  /**
+   * PATCH 请求
+   */
+  async patch<T = any>(
+    url: string,
+    data?: any,
+    options?: { headers?: any }
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>('PATCH', url, data, options);
+  }
+  
+  /**
+   * DELETE 请求
+   */
+  async delete<T = any>(
+    url: string,
+    options?: { params?: any; headers?: any }
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>('DELETE', url, undefined, options);
+  }
+  
+  /**
+   * 统一请求方法
+   */
+  private async request<T>(
+    method: string,
+    url: string,
+    data?: any,
+    options?: any
+  ): Promise<ApiResponse<T>> {
+    try {
+      // 构建请求配置
+      let requestConfig = {
+        url,
+        method,
+        data,
+        ...this.config,
+        ...options
+      };
+      
+      // 请求拦截
+      if (this.interceptors.onRequest) {
+        requestConfig = await this.interceptors.onRequest(requestConfig);
+      }
+      
+      // 发送请求（小程序环境）
+      const response = await this.wxRequest<T>(requestConfig);
+      
+      // 响应拦截
+      if (this.interceptors.onResponse) {
+        return this.interceptors.onResponse(response);
+      }
+      
+      return response;
+      
+    } catch (error) {
+      // 错误拦截
+      if (this.interceptors.onResponseError) {
+        return this.interceptors.onResponseError(error);
+      }
+      throw error;
+    }
+  }
+  
+  /**
+   * 微信小程序请求
+   */
+  private wxRequest<T>(config: any): Promise<ApiResponse<T>> {
+    return new Promise((resolve, reject) => {
+      wx.request({
+        url: config.baseURL + config.url,
+        method: config.method,
+        data: config.data,
+        header: config.headers,
+        timeout: config.timeout,
+        success: (res) => {
+          resolve(res.data as ApiResponse<T>);
+        },
+        fail: (error) => {
+          reject(error);
+        }
+      });
+    });
+  }
+}
+
+// 创建实例并配置拦截器
+export const request = new HttpClient({
+  baseURL: 'https://api.example.com',
+  timeout: 30000
+});
+
+// 添加请求拦截器
+request.addInterceptor({
+  onRequest: (config) => {
+    // 添加认证 token
+    const token = wx.getStorageSync('token');
+    if (token) {
+      config.headers = {
+        ...config.headers,
+        'Authorization': `Bearer ${token}`
+      };
+    }
+    return config;
+  },
+  
+  onResponse: (response) => {
+    // 统一处理响应
+    if (!response.success) {
+      // 处理业务错误
+      handleBusinessError(response);
+    }
+    return response;
+  },
+  
+  onResponseError: (error) => {
+    // 统一处理网络错误
+    handleNetworkError(error);
+    throw error;
+  }
+});
+```
+
+### 3️⃣ 错误处理
+
+#### API 错误类型
+```typescript
+/**
+ * API 错误类
+ */
+export class ApiError extends Error {
+  public readonly code: number;
+  public readonly httpStatus: number;
+  public readonly response?: any;
+  
+  constructor(
+    message: string,
+    code: number,
+    httpStatus: number = 500,
+    response?: any
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.httpStatus = httpStatus;
+    this.response = response;
+  }
+}
+
+/**
+ * 网络错误类
+ */
+export class NetworkError extends ApiError {
+  constructor(message: string = '网络连接失败') {
+    super(message, ApiCode.NETWORK_ERROR, 0);
+    this.name = 'NetworkError';
+  }
+}
+
+/**
+ * 超时错误类
+ */
+export class TimeoutError extends ApiError {
+  constructor(message: string = '请求超时') {
+    super(message, ApiCode.TIMEOUT, 0);
+    this.name = 'TimeoutError';
+  }
+}
+
+/**
+ * 业务错误处理
+ */
+function handleBusinessError(response: ApiResponse): void {
+  const errorMessage = response.message || '操作失败';
+  
+  // 根据错误码进行不同处理
+  switch (response.code) {
+    case ApiCode.PERMISSION_DENIED:
+      wx.showToast({ title: '权限不足', icon: 'none' });
+      // 可能需要跳转到登录页
+      break;
+      
+    case ApiCode.RESOURCE_NOT_FOUND:
+      wx.showToast({ title: '资源不存在', icon: 'none' });
+      break;
+      
+    default:
+      wx.showToast({ title: errorMessage, icon: 'none' });
+  }
+}
+
+/**
+ * 网络错误处理
+ */
+function handleNetworkError(error: any): void {
+  console.error('[Network Error]', error);
+  
+  if (error.errMsg && error.errMsg.includes('timeout')) {
+    wx.showToast({ title: '请求超时，请稍后重试', icon: 'none' });
+  } else {
+    wx.showToast({ title: '网络连接失败', icon: 'none' });
+  }
+}
+```
+
+## 📝 API 文档规范
+
+### 接口文档模板
+```typescript
+/**
+ * 创建营收记录
+ * 
+ * @route POST /api/revenues
+ * @group Revenue - 营收管理
+ * 
+ * @param {CreateRevenueRequest} request.body.required - 营收数据
+ * 
+ * @returns {ApiResponse<RevenueRecord>} 200 - 创建成功
+ * @returns {ApiResponse} 400 - 参数错误
+ * @returns {ApiResponse} 401 - 未授权
+ * @returns {ApiResponse} 500 - 服务器错误
+ * 
+ * @example request - 请求示例
+ * {
+ *   "amount": 100.00,
+ *   "type": "sales",
+ *   "description": "销售收入",
+ *   "date": "2024-01-01"
+ * }
+ * 
+ * @example response - 成功响应示例
+ * {
+ *   "success": true,
+ *   "code": 0,
+ *   "message": "创建成功",
+ *   "data": {
+ *     "id": "rev_123",
+ *     "amount": 100.00,
+ *     "type": "sales",
+ *     "description": "销售收入",
+ *     "date": "2024-01-01",
+ *     "createTime": 1640000000000
+ *   }
+ * }
+ */
+```
+
+## 🔒 安全规范
+
+### 1. 认证授权
+```typescript
+// 请求头中携带 token
+headers: {
+  'Authorization': 'Bearer <token>'
+}
+
+// 每个接口都要验证权限
+if (!hasPermission(user, resource, action)) {
+  throw new ApiError('权限不足', ApiCode.PERMISSION_DENIED, 403);
+}
+```
+
+### 2. 参数验证
+```typescript
+// 严格验证所有输入参数
+function validateCreateRevenue(data: any): CreateRevenueRequest {
+  const validator = new Validator(data);
+  
+  validator.required('amount').isNumber().min(0).max(999999999);
+  validator.required('type').isIn(['sales', 'service', 'investment', 'other']);
+  validator.required('description').isString().minLength(2).maxLength(200);
+  validator.required('date').isDate().notFuture();
+  
+  if (!validator.isValid()) {
+    throw new ValidationError(validator.getErrors());
+  }
+  
+  return validator.getData();
+}
+```
+
+### 3. 敏感数据
+```typescript
+// 响应时移除敏感字段
+function sanitizeUser(user: User): PublicUser {
+  const { password, secretKey, ...publicData } = user;
+  return publicData;
+}
+```
+
+## 🎯 最佳实践
+
+### 1. API 版本控制
+```typescript
+// URL 中包含版本号
+/api/v1/revenues
+/api/v2/revenues
+
+// 或使用 header
+headers: {
+  'API-Version': 'v1'
+}
+```
+
+### 2. 幂等性设计
+```typescript
+// 使用唯一请求 ID
+POST /revenues
+headers: {
+  'Idempotency-Key': 'unique-request-id'
+}
+```
+
+### 3. 批量操作
+```typescript
+// 批量创建
+POST /revenues/batch
+{
+  "items": [
+    { "amount": 100, "type": "sales" },
+    { "amount": 200, "type": "service" }
+  ]
+}
+
+// 批量删除
+DELETE /revenues
+{
+  "ids": ["id1", "id2", "id3"]
+}
+```
+
+---
+
+**规则版本**: 1.0  
+**最后更新**: 2025-10-25  
+**适用场景**: 前后端分离项目 API 设计

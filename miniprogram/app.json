@@ -1,0 +1,89 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/account/list/list",
+    "pages/account/add/add",
+    "pages/account/detail/detail",
+    "pages/water-fee/bill/bill",
+    "pages/water-fee/pay/pay",
+    "pages/water-fee/history/history",
+    "pages/water-fee/invoice/invoice",
+    "pages/usage/statistics/statistics",
+    "pages/usage/history/history",
+    "pages/business/apply/apply",
+    "pages/business/progress/progress",
+    "pages/business/guide/guide",
+    "pages/notice/list/list",
+    "pages/notice/detail/detail",
+    "pages/meter-reading/home/home",
+    "pages/meter-reading/book/book",
+    "pages/meter-reading/input/input",
+    "pages/meter-reading/report/report",
+    "pages/meter-reading/data/data",
+    "pages/user/profile/profile",
+    "pages/user/settings/settings",
+    "pages/user/messages/messages"
+  ],
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#667eea",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "assets/icons/home.png",
+        "selectedIconPath": "assets/icons/home-active.png"
+      },
+      {
+        "pagePath": "pages/water-fee/bill/bill",
+        "text": "缴费",
+        "iconPath": "assets/icons/bill.png",
+        "selectedIconPath": "assets/icons/bill-active.png"
+      },
+      {
+        "pagePath": "pages/notice/list/list",
+        "text": "通知",
+        "iconPath": "assets/icons/notice.png",
+        "selectedIconPath": "assets/icons/notice-active.png"
+      },
+      {
+        "pagePath": "pages/user/profile/profile",
+        "text": "我的",
+        "iconPath": "assets/icons/user.png",
+        "selectedIconPath": "assets/icons/user-active.png"
+      }
+    ]
+  },
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "水务营收",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f5f5f5"
+  },
+  "style": "v2",
+  "renderer": "skyline",
+  "rendererOptions": {
+    "skyline": {
+      "defaultDisplayBlock": true,
+      "defaultContentBox": true,
+      "disableABTest": true,
+      "sdkVersionBegin": "3.0.0",
+      "sdkVersionEnd": "15.255.255"
+    }
+  },
+  "componentFramework": "glass-easel",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "你的位置信息将用于水表定位和导航"
+    }
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation",
+    "getLocation"
+  ],
+  "debug": true,
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

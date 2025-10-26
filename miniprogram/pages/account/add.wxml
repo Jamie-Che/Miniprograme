@@ -1,0 +1,7 @@
+<!--pages/account/add/add.wxml-->
+<view class="page">
+  <view class="container">
+    <text class="title">添加户号</text>
+    <text class="subtitle">功能开发中...</text>
+  </view>
+</view>

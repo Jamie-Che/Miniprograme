@@ -1,0 +1,33 @@
+<!--pages/notice/list/list.wxml-->
+<view class="page">
+  <view class="tabs">
+    <view wx:for="{{tabs}}" wx:key="type" 
+          class="tab-item {{currentTab === item.type ? 'active' : ''}}"
+          bindtap="switchTab" data-type="{{item.type}}">
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+
+  <scroll-view class="notice-list" scroll-y>
+    <view wx:for="{{notices}}" wx:key="noticeId" class="notice-item" bindtap="viewDetail" data-id="{{item.noticeId}}">
+      <view wx:if="{{item.isTop}}" class="top-badge">置顶</view>
+      <view class="notice-header">
+        <text class="notice-title">{{item.title}}</text>
+        <view class="notice-type type-{{item.type}}">
+          {{item.type === 'water_stop' ? '停水' : item.type === 'water_quality' ? '水质' : '新闻'}}
+        </view>
+      </view>
+      <text wx:if="{{item.summary}}" class="notice-summary">{{item.summary}}</text>
+      <view class="notice-footer">
+        <text class="notice-time">{{item.publishTime}}</text>
+        <text class="view-count">👁 {{item.viewCount}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{notices.length === 0}}" class="empty">
+      <text class="empty-icon">📢</text>
+      <text class="empty-text">暂无通知</text>
+    </view>
+  </scroll-view>
+</view>
+
